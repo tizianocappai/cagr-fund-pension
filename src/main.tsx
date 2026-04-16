@@ -1,18 +1,19 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import './index.css';
 import { Footer } from './components/Footer.tsx';
 import { Nav } from './components/Nav.tsx';
-import RendimentoFondo from './pages/RendimentoFondo.tsx';
-import CometaGuide from './pages/CometaGuide.tsx';
-import FpVsTfr from './pages/FpVsTfr.tsx';
-import Missione from './pages/Missione.tsx';
-import CalcoloObiettivo from './pages/CalcoloObiettivo.tsx';
-import RischioRendimento from './pages/RischioRendimento.tsx';
-import AnniPersi from './pages/AnniPersi.tsx';
-import PrivacyPolicy from './pages/PrivacyPolicy.tsx';
-import Alternative from './pages/Alternative.tsx';
+
+const RendimentoFondo   = lazy(() => import('./pages/RendimentoFondo.tsx'));
+const CometaGuide       = lazy(() => import('./pages/CometaGuide.tsx'));
+const FpVsTfr           = lazy(() => import('./pages/FpVsTfr.tsx'));
+const Missione          = lazy(() => import('./pages/Missione.tsx'));
+const CalcoloObiettivo  = lazy(() => import('./pages/CalcoloObiettivo.tsx'));
+const RischioRendimento = lazy(() => import('./pages/RischioRendimento.tsx'));
+const AnniPersi         = lazy(() => import('./pages/AnniPersi.tsx'));
+const PrivacyPolicy     = lazy(() => import('./pages/PrivacyPolicy.tsx'));
+const Alternative       = lazy(() => import('./pages/Alternative.tsx'));
 import { Analytics } from '@vercel/analytics/react';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { DisclaimerModal } from './components/DisclaimerModal.tsx';
@@ -36,6 +37,7 @@ function App() {
 					<DisclaimerModal />
 					<Nav />
 					<main className='flex-1'>
+						<Suspense fallback={null}>
 						<Routes>
 							<Route path='/' element={<Missione />} />
 							<Route
@@ -69,6 +71,7 @@ function App() {
 								element={<Navigate to='/' replace />}
 							/>
 						</Routes>
+						</Suspense>
 					</main>
 					<Footer />
 				</div>

@@ -189,6 +189,11 @@ export function CagrCalculator({ file, flow, columns, parser = parseXls }: Props
 }
 
 function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow; columns: ContributionColumn[] }) {
+  const forecastRow = React.useMemo(() => {
+    const prevYear = new Date().getFullYear() - 1
+    return results.yearRows.find(r => r.year === prevYear) ?? results.yearRows[results.yearRows.length - 1]
+  }, [results.yearRows])
+
   const totals: Record<ContributionColumn['key'], number> = {
     aderente: results.totalAderente,
     azienda:  results.totalAzienda,
@@ -334,19 +339,13 @@ function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow
       {/* Forecast chart */}
       <div>
         <h2 className="text-lg font-semibold mb-4">Proiezione futura</h2>
-        {(() => {
-          const prevYear = new Date().getFullYear() - 1
-          const row = results.yearRows.find(r => r.year === prevYear) ?? results.yearRows[results.yearRows.length - 1]
-          return (
-            <ForecastChart
-              flow={flow}
-              defaultAderente={row.aderente}
-              defaultAzienda={row.azienda}
-              defaultTfr={row.tfr}
-              defaultRate={results.xirr}
-            />
-          )
-        })()}
+        <ForecastChart
+          flow={flow}
+          defaultAderente={forecastRow.aderente}
+          defaultAzienda={forecastRow.azienda}
+          defaultTfr={forecastRow.tfr}
+          defaultRate={results.xirr}
+        />
       </div>
 
       <Separator />

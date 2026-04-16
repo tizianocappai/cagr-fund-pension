@@ -77,10 +77,10 @@ export function CostAnalysis({ results, flow }: Props) {
         : { label: 'In linea', color: 'text-foreground' }
 
   // Chart data: yearly fees
-  const feesChartData = results.yearRows.map(row => ({
+  const feesChartData = React.useMemo(() => results.yearRows.map(row => ({
     year: row.year,
     Spese: Math.round(Math.abs(row.fees)),
-  }))
+  })), [results.yearRows])
 
   // Chart data: future projection
   const projectionData = React.useMemo(() => {

@@ -187,7 +187,7 @@ export default function Alternative() {
   const worstYear   = Math.min(...returns)
   const positiveYears = returns.filter(r => r > 0).length
 
-  const annualBar = YEARS.map((y, i) => ({ year: y, rendimento: returns[i] }))
+  const annualBar = React.useMemo(() => YEARS.map((y, i) => ({ year: y, rendimento: returns[i] })), [returns])
 
   const contributo = parseEur(contributoInput) * 12  // mensile → annuale
   const orizzonte  = Math.max(1, Math.min(50, parseInt(orizzonteInput) || 30))
