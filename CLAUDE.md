@@ -256,3 +256,17 @@ Setup file: `src/test/setup.ts` (imports `@testing-library/jest-dom` matchers).
 - `react-is` must be installed explicitly (peer dep of recharts)
 - Vite dep cache (`node_modules/.vite`) may need manual deletion after installing packages that are already cached transitive deps
 - `@vercel/analytics/react` — use `/react` not `/next` for Vite apps
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `tizianocappai/cagr-fund-pension` (via `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
