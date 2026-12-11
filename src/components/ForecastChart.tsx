@@ -1,7 +1,6 @@
 import * as React from 'react'
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -10,9 +9,19 @@ import {
   YAxis,
 } from 'recharts'
 import { Input } from '@/components/ui/input'
+import { Field } from '@/components/ui/field'
 import { ChartTooltip } from '@/components/ui/chart-tooltip'
-import { fmtEurRound, tickY } from '@/lib/formatters'
-import { parseEur, parseRate } from '@/lib/parse'
+import { LineSwatch } from '@/components/ui/line-swatch'
+import { fmtEurRound, niceTicks, tickY } from '@/lib/formatters'
+import { parseEur, parseSignedRate } from '@/lib/parse'
+import { useWide } from '@/lib/useWide'
+import { cn } from '@/lib/utils'
+import { INK, AZZURRO, BORDO, NEBBIA, AXIS_TICK } from '@/lib/chartPalette'
+
+const LINEE = [
+  { key: 'Capitale totale', color: AZZURRO, dashed: false },
+  { key: 'Versato cumulato', color: INK, dashed: true },
+] as const
 
 export type Flow = 'cometa' | 'fonte'
 
@@ -47,150 +56,146 @@ export const ForecastChart = React.memo(function ForecastChart({
   defaultRate,
 }: Props) {
   const [rate,     setRate]     = React.useState(() =>
-    defaultRate != null ? (defaultRate * 100).toFixed(2) : '3'
+    defaultRate != null ? (defaultRate * 100).toFixed(2).replace('.', ',') : '3'
   )
   const [aderente, setAderente] = React.useState(() => String(Math.round(defaultAderente)))
   const [azienda,  setAzienda]  = React.useState(() => String(Math.round(defaultAzienda)))
   const [tfr,      setTfr]      = React.useState(() => String(Math.round(defaultTfr)))
   const [years,    setYears]    = React.useState('20')
+  const wide = useWide()
 
-  const r           = parseRate(rate)
+  const r           = parseSignedRate(rate)
   const cAderente   = parseEur(aderente)
   const cAzienda    = parseEur(azienda)
   const cTfr        = parseEur(tfr)
   const forecastYrs = Math.min(Math.max(1, parseInt(years) || 20), 50)
 
-  const { data, yMax } = React.useMemo(() => {
-    const totalAnnual = cAderente + cAzienda + cTfr
-    const sTotal      = compound(totalAnnual, r, forecastYrs)
+  const totalAnnual = cAderente + cAzienda + cTfr
 
-    const points: { anno: number; [k: string]: number }[] = []
+  const data = React.useMemo(() => {
+    const sTotal = compound(totalAnnual, r, forecastYrs)
+    const points: { anno: number; 'Capitale totale': number; 'Versato cumulato': number }[] = []
     for (let y = 0; y <= forecastYrs; y++) {
       points.push({
-        anno:      y,
-        Aderente:  Math.round(cAderente * y),
-        Azienda:   Math.round(cAzienda  * y),
-        TFR:       Math.round(cTfr      * y),
-        Totale:    sTotal[y],
+        anno: y,
+        'Capitale totale': sTotal[y],
+        'Versato cumulato': Math.round(totalAnnual * y),
       })
     }
+    return points
+  }, [r, totalAnnual, forecastYrs])
 
-    const maxVal = sTotal[sTotal.length - 1]
-    return { data: points, yMax: Math.ceil(maxVal / 10_000) * 10_000 || 10_000 }
-  }, [r, cAderente, cAzienda, cTfr, forecastYrs])
+  const last = data[forecastYrs]
+  const y = niceTicks(Math.max(last['Capitale totale'], last['Versato cumulato']))
+  const step = wide ? 5 : 10
+  const interval = forecastYrs > step ? step - 1 : 0
 
   return (
-    <div className="flex flex-col gap-5">
-
-      {/* Inputs */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fc-rate" className="text-xs text-muted-foreground">Rendimento medio annuo (%)</label>
-          <Input id="fc-rate" value={rate} onChange={e => setRate(e.target.value)} placeholder="3" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fc-years" className="text-xs text-muted-foreground">Anni di proiezione</label>
-          <Input id="fc-years" type="number" min={1} max={50} value={years} onChange={e => setYears(e.target.value)} className="font-mono" />
-        </div>
+    <>
+      <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 items-end gap-x-4 gap-y-5 max-w-3xl print:hidden">
+        <Field id="fc-rate" label="Rendimento medio annuo (%)">
+          <Input id="fc-rate" value={rate} onChange={e => setRate(e.target.value)} inputMode="decimal" placeholder="3" />
+        </Field>
+        <Field id="fc-years" label="Anni di proiezione">
+          <Input id="fc-years" type="number" min={1} max={50} value={years} onChange={e => setYears(e.target.value)} />
+        </Field>
+        <div className="hidden sm:block" aria-hidden="true" />
+        <Field id="fc-aderente" label="Contributo aderente / anno (€)">
+          <Input id="fc-aderente" value={aderente} onChange={e => setAderente(e.target.value)} inputMode="decimal" placeholder="0" />
+        </Field>
+        <Field id="fc-azienda" label="Contributo azienda / anno (€)">
+          <Input id="fc-azienda" value={azienda} onChange={e => setAzienda(e.target.value)} inputMode="decimal" placeholder="0" />
+        </Field>
+        <Field id="fc-tfr" label="TFR / anno (€)">
+          <Input id="fc-tfr" value={tfr} onChange={e => setTfr(e.target.value)} inputMode="decimal" placeholder="0" />
+        </Field>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fc-aderente" className="text-xs text-muted-foreground">Contributo aderente / anno (€)</label>
-          <Input id="fc-aderente" value={aderente} onChange={e => setAderente(e.target.value)} placeholder="0" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fc-azienda" className="text-xs text-muted-foreground">Contributo azienda / anno (€)</label>
-          <Input id="fc-azienda" value={azienda} onChange={e => setAzienda(e.target.value)} placeholder="0" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fc-tfr" className="text-xs text-muted-foreground">TFR / anno (€)</label>
-          <Input id="fc-tfr" value={tfr} onChange={e => setTfr(e.target.value)} placeholder="0" className="font-mono" />
-        </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Ogni linea mostra come cresce nel tempo quella singola fonte di contributo, partendo da zero,
-        al tasso di rendimento impostato. La linea <strong className="text-foreground">Totale</strong> è
-        l'interesse composto applicato alla somma di tutti i contributi annui ed equivale al patrimonio
-        accumulato dai versamenti futuri.
+      <p className="mt-5 text-muted-foreground max-w-[65ch]">
+        La linea <strong className="text-foreground">Capitale totale</strong> è l'interesse composto
+        applicato alla somma di tutti i contributi annui, al tasso di rendimento impostato, ed equivale
+        al patrimonio accumulato dai versamenti futuri. La linea tratteggiata mostra quanto avrai
+        versato, senza interessi.
       </p>
 
-      {/* Chart */}
-      <div role="img" aria-label="Grafico: proiezione futura del capitale">
-      <ResponsiveContainer width="100%" height={320} className="print:hidden">
-        <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#e5e5e5" strokeDasharray="4 2" />
-          <XAxis
-            dataKey="anno"
-            tickFormatter={v => v === 0 ? 'Oggi' : `+${v}y`}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <YAxis
-            domain={[0, yMax]}
-            tickFormatter={tickY}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
-            width={62}
-          />
-          <Tooltip content={<ChartTooltip />} />
-          <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 11, color: '#737373', paddingTop: 8 }} />
-          <Line type="monotone" dataKey="Aderente" stroke="#3b82f6" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          <Line type="monotone" dataKey="Azienda"  stroke="#10b981" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          <Line type="monotone" dataKey="TFR"      stroke="#f59e0b" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          <Line type="monotone" dataKey="Totale"   stroke="#e11d48" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
-        </LineChart>
-      </ResponsiveContainer>
+      <div className="px-panel mt-5 px-2 py-4 sm:px-4 print:hidden">
+        <ul className="px-2 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          {LINEE.map(l => (
+            <li key={l.key} className="flex items-center gap-2">
+              <LineSwatch color={l.color} dashed={l.dashed} />
+              {l.key}
+            </li>
+          ))}
+        </ul>
+        <div role="img" aria-label="Grafico: proiezione futura del capitale">
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+              <CartesianGrid stroke={NEBBIA} vertical={false} />
+              <XAxis
+                dataKey="anno"
+                tickFormatter={v => (v === 0 ? 'Oggi' : `+${v}`)}
+                interval={interval}
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                domain={[0, y.top]}
+                ticks={y.ticks}
+                tickFormatter={tickY}
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+                width={64}
+              />
+              <Tooltip content={<ChartTooltip colorProp="stroke" />} cursor={{ stroke: BORDO }} />
+              {LINEE.map(l => (
+                <Line
+                  key={l.key}
+                  type="monotone"
+                  dataKey={l.key}
+                  stroke={l.color}
+                  strokeWidth={l.dashed ? 2 : 3}
+                  strokeDasharray={l.dashed ? '4 2' : undefined}
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
-      {/* Year-by-year table */}
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
+      {/* Year-by-year table; below 640px one line per year with three columns (versato annuo is constant, interessi = capitale − versato). */}
+      <div className="px-panel mt-5 px-1 py-3 sm:px-4">
+        <table className="w-full text-sm border-collapse tabular-nums">
           <thead>
-            <tr className="border-b border-border bg-muted">
-              <th className="px-3 py-2 text-left font-medium text-muted-foreground">Anno</th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">Versato annuo</th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">Versato cumulato</th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">Interessi maturati</th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">Capitale totale</th>
+            <tr>
+              <th scope="col" className="px-2 sm:px-3 py-2 text-left font-bold">Anno</th>
+              <th scope="col" className="px-3 py-2 text-right font-bold max-sm:hidden">Versato annuo</th>
+              <th scope="col" className="px-2 sm:px-3 py-2 text-right font-bold">Versato cumulato</th>
+              <th scope="col" className="px-3 py-2 text-right font-bold max-sm:hidden">Interessi maturati</th>
+              <th scope="col" className="px-2 sm:px-3 py-2 text-right font-bold">Capitale totale</th>
             </tr>
           </thead>
           <tbody>
-            {data.slice(1).map((row, i) => {
-              const versatoAnnuo     = cAderente + cAzienda + cTfr
-              const versatoCumulato  = versatoAnnuo * row.anno
-              const interessiMaturati = row.Totale - versatoCumulato
+            {data.slice(1).map(row => {
+              const versatoCumulato   = totalAnnual * row.anno
+              const interessiMaturati = row['Capitale totale'] - versatoCumulato
               return (
-                <tr key={row.anno} className={i % 2 === 0 ? 'bg-card' : 'bg-muted'}>
-                  <td className="px-3 py-2 font-medium">+{row.anno}y</td>
-                  <td className="px-3 py-2 text-right font-mono text-muted-foreground">{fmtEurRound.format(versatoAnnuo)}</td>
-                  <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(versatoCumulato)}</td>
-                  <td className="px-3 py-2 text-right font-mono text-[#10b981]">{fmtEurRound.format(interessiMaturati)}</td>
-                  <td className="px-3 py-2 text-right font-mono font-semibold">{fmtEurRound.format(row.Totale)}</td>
+                <tr key={row.anno} className="border-t border-border">
+                  <th scope="row" className="px-2 sm:px-3 py-2 sm:py-2.5 text-left font-bold">+{row.anno}</th>
+                  <td className="px-3 py-2.5 text-right text-muted-foreground max-sm:hidden">{fmtEurRound.format(totalAnnual)}</td>
+                  <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-right">{fmtEurRound.format(versatoCumulato)}</td>
+                  <td className={cn('px-3 py-2.5 text-right max-sm:hidden', interessiMaturati < 0 && 'text-destructive')}>{fmtEurRound.format(interessiMaturati)}</td>
+                  <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-right font-bold">{fmtEurRound.format(row['Capitale totale'])}</td>
                 </tr>
               )
             })}
           </tbody>
-          <tfoot>
-            <tr className="border-t border-border bg-muted">
-              <td className="px-3 py-2 font-semibold">Totale</td>
-              <td className="px-3 py-2" />
-              <td className="px-3 py-2 text-right font-mono font-semibold">
-                {fmtEurRound.format((cAderente + cAzienda + cTfr) * forecastYrs)}
-              </td>
-              <td className="px-3 py-2 text-right font-mono font-semibold text-[#10b981]">
-                {fmtEurRound.format(data[forecastYrs].Totale - (cAderente + cAzienda + cTfr) * forecastYrs)}
-              </td>
-              <td className="px-3 py-2 text-right font-mono font-semibold">
-                {fmtEurRound.format(data[forecastYrs].Totale)}
-              </td>
-            </tr>
-          </tfoot>
         </table>
       </div>
-    </div>
+    </>
   )
 })

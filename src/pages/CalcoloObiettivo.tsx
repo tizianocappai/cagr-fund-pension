@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useMeta } from '@/lib/useMeta'
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -12,12 +11,17 @@ import {
   YAxis,
 } from 'recharts'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ChartTooltip } from '@/components/ui/chart-tooltip'
-import { fmtEur, fmtEurRound, tickY } from '@/lib/formatters'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { SectionTitle } from '@/components/ui/section-title'
+import { Field } from '@/components/ui/field'
+import { ResultRows } from '@/components/ui/result-rows'
+import { LineSwatch } from '@/components/ui/line-swatch'
+import { PageDialog } from '@/components/PageDialog'
+import { fmtEur, fmtEurRound, niceTicks, tickY } from '@/lib/formatters'
 import { parseEur, parseRate } from '@/lib/parse'
+import { useWide } from '@/lib/useWide'
+import { INK, AZZURRO, BORDO, NEBBIA, AXIS_TICK } from '@/lib/chartPalette'
 
 // ── Calculation ───────────────────────────────────────────────────────────────
 
@@ -37,6 +41,11 @@ function calcolaVersamento(fv: number, r: number, n: number): number {
 
 // ── Chart ─────────────────────────────────────────────────────────────────────
 
+const LINEE = [
+  { key: 'Capitale accumulato', color: AZZURRO, dashed: false },
+  { key: 'Versato totale', color: INK, dashed: true },
+] as const
+
 interface ChartProps {
   versamento: number
   r: number
@@ -45,6 +54,7 @@ interface ChartProps {
 }
 
 const AccumuloChart = React.memo(function AccumuloChart({ versamento, r, n, fv }: ChartProps) {
+  const wide = useWide()
   const data = React.useMemo(() => {
     const points: { anno: number; 'Capitale accumulato': number; 'Versato totale': number }[] = [
       { anno: 0, 'Capitale accumulato': 0, 'Versato totale': 0 },
@@ -61,40 +71,68 @@ const AccumuloChart = React.memo(function AccumuloChart({ versamento, r, n, fv }
     return points
   }, [versamento, r, n])
 
-  const yMax = Math.ceil(fv / 10_000) * 10_000 || 10_000
+  // Headroom above the goal so the threshold never sits on the top gridline.
+  const y = niceTicks(fv * 1.15)
+  // One tick every 5 years (10 on narrow screens) once the horizon is long enough.
+  const step = wide ? 5 : 10
+  const interval = n > step ? step - 1 : 0
 
   return (
-    <div role="img" aria-label="Grafico: accumulo del capitale nel tempo">
-    <ResponsiveContainer width="100%" height={320}>
-      <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="#e5e5e5" strokeDasharray="4 2" />
-        <XAxis
-          dataKey="anno"
-          tickFormatter={v => v === 0 ? 'Oggi' : `+${v}y`}
-          tick={{ fontSize: 11, fill: '#737373' }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <YAxis
-          domain={[0, yMax]}
-          tickFormatter={tickY}
-          tick={{ fontSize: 11, fill: '#737373' }}
-          axisLine={false}
-          tickLine={false}
-          width={62}
-        />
-        <Tooltip content={<ChartTooltip />} />
-        <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 11, color: '#737373', paddingTop: 8 }} />
-        <ReferenceLine y={fv} stroke="#d4351c" strokeDasharray="6 3" label={{ value: 'Obiettivo', position: 'insideTopRight', fontSize: 10, fill: '#d4351c' }} />
-        <Line type="monotone" dataKey="Versato totale" stroke="#b1b4b6" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-        <Line type="monotone" dataKey="Capitale accumulato" stroke="#10b981" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-      </LineChart>
-    </ResponsiveContainer>
+    <div role="img" aria-label="Grafico: accumulo del capitale nel tempo fino all'obiettivo">
+      <ResponsiveContainer width="100%" height={280}>
+        <LineChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke={NEBBIA} vertical={false} />
+          <XAxis
+            dataKey="anno"
+            tickFormatter={v => (v === 0 ? 'Oggi' : `+${v}`)}
+            interval={interval}
+            tick={AXIS_TICK}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            domain={[0, y.top]}
+            ticks={y.ticks}
+            tickFormatter={tickY}
+            tick={AXIS_TICK}
+            axisLine={false}
+            tickLine={false}
+            width={64}
+          />
+          <Tooltip content={<ChartTooltip colorProp="stroke" />} cursor={{ stroke: BORDO }} />
+          <ReferenceLine
+            y={fv}
+            stroke={INK}
+            strokeWidth={2}
+            strokeDasharray="4 2"
+            label={{ value: `Obiettivo ${fmtEurRound.format(fv)}`, position: 'insideBottomLeft', fontSize: 12, fill: INK }}
+          />
+          {LINEE.map(l => (
+            <Line
+              key={l.key}
+              type="monotone"
+              dataKey={l.key}
+              stroke={l.color}
+              strokeWidth={l.dashed ? 2 : 3}
+              strokeDasharray={l.dashed ? '4 2' : undefined}
+              dot={false}
+              activeDot={{ r: 4 }}
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
 })
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#obiettivo', question: 'Quanto voglio avere?', hint: 'Il tuo obiettivo' },
+  { href: '#risultato', question: 'Quanto esce di tasca mia?', hint: 'Il risultato' },
+  { href: '#proiezione', question: 'Come cresce il capitale?', hint: "Proiezione dell'accumulo" },
+]
 
 export default function CalcoloObiettivo() {
   useMeta(
@@ -115,57 +153,53 @@ export default function CalcoloObiettivo() {
   const valid       = !isNaN(versamento) && isFinite(versamento) && versamento > 0
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Non avrò mai una pensione</h1>
-        <p className="mt-2 text-muted-foreground">
-          Quanto devo mettere da parte ogni anno per smettere di lavorare?
-        </p>
-      </header>
-
-      <Alert className="mb-8">
-        <AlertDescription>
+      <PageDialog
+        title="Quanto devo versare?"
+        lead="Quanto devo mettere da parte ogni anno per smettere di lavorare?"
+        aside={
+          <>
+            <h2 className="font-pixel text-2xl">Cosa vuoi vedere?</h2>
+            <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+          </>
+        }
+      >
+        <p className="mt-5 text-lg leading-snug">
+          <strong>Non avrò mai una pensione.</strong>{' '}
           In questa pagina cerchiamo di capire, numeri alla mano, quali sono le tue esigenze.
           In base al risultato finale che vuoi ottenere, la pagina ti guiderà step by step
           per capire cosa devi fare per raggiungere il tuo obiettivo.
-        </AlertDescription>
-      </Alert>
+        </p>
+      </PageDialog>
 
-      <Separator className="mb-8" />
-
-      {/* Inputs */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Il tuo obiettivo</h2>
-        <div className="grid grid-cols-3 gap-4 mb-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="capitale" className="text-xs tracking-widest uppercase text-muted-foreground">
-              Capitale obiettivo (€)
-            </label>
+      {/* Il tuo obiettivo */}
+      <section aria-labelledby="obiettivo" className="mt-16">
+        <SectionTitle id="obiettivo">Il tuo obiettivo</SectionTitle>
+        <p id="capitale-hint" className="mt-3 text-muted-foreground max-w-[65ch]">
+          Usa il formato italiano per il capitale: punto come separatore migliaia (es. 500.000).
+        </p>
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 items-end gap-x-4 gap-y-5 max-w-3xl">
+          <Field id="capitale" label="Capitale obiettivo (€)" className="col-span-2 sm:col-span-1">
             <Input
               id="capitale"
               value={capitaleInput}
               onChange={e => setCapitaleInput(e.target.value)}
+              inputMode="decimal"
               placeholder="500.000"
-              className="font-mono"
+              aria-describedby="capitale-hint"
             />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="tasso" className="text-xs tracking-widest uppercase text-muted-foreground">
-              Rendimento annuo atteso (%)
-            </label>
+          </Field>
+          <Field id="tasso" label="Rendimento annuo atteso (%)">
             <Input
               id="tasso"
               value={tassoInput}
               onChange={e => setTassoInput(e.target.value)}
+              inputMode="decimal"
               placeholder="5"
-              className="font-mono"
             />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="anni" className="text-xs tracking-widest uppercase text-muted-foreground">
-              Anni disponibili
-            </label>
+          </Field>
+          <Field id="anni" label="Anni disponibili">
             <Input
               id="anni"
               type="number"
@@ -173,73 +207,63 @@ export default function CalcoloObiettivo() {
               max={50}
               value={anniInput}
               onChange={e => setAnniInput(e.target.value)}
-              className="font-mono"
             />
-          </div>
+          </Field>
         </div>
-        <p className="text-xs text-muted-foreground mb-8">
-          Usa il formato italiano per il capitale: punto come separatore migliaia (es. 500.000).
-        </p>
-      </div>
+      </section>
 
-      {/* Result */}
       {valid && (
         <>
-          <Separator className="mb-8" />
+          {/* Risultato */}
+          <section aria-labelledby="risultato" className="mt-16">
+            <SectionTitle id="risultato">Risultato</SectionTitle>
 
-          <div>
-            <h2 className="text-lg font-semibold mb-4">Risultato</h2>
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Versamento annuale necessario</CardDescription>
-                  <CardTitle className="text-2xl">{fmtEur.format(versamento)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">da investire ogni anno per {n} anni</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Totale versato di tasca tua</CardDescription>
-                  <CardTitle className="text-2xl">{fmtEurRound.format(versateTot)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">{n} × {fmtEurRound.format(Math.round(versamento))}</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Versamento mensile necessario</CardDescription>
-                  <CardTitle className="text-2xl">{fmtEur.format(versamento / 12)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">versamento annuale ÷ 12</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Interessi generati</CardDescription>
-                  <CardTitle className="text-2xl">{fmtEurRound.format(interessi)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">obiettivo {fmtEurRound.format(fv)} − versato</p>
-                </CardContent>
-              </Card>
+            <div className="px-panel mt-5 px-4 py-4 sm:px-6 sm:py-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10">
+              <div>
+                <h3 className="text-lg font-bold">Versamento mensile necessario</h3>
+                <p className="mt-1 text-display leading-tight font-bold" aria-live="polite">
+                  {fmtEur.format(versamento / 12)}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">versamento annuale ÷ 12</p>
+              </div>
+              <ResultRows
+                rows={[
+                  {
+                    label: <><span className="block text-foreground font-bold">Versamento annuale necessario</span>da investire ogni anno per {n} anni</>,
+                    value: <strong className="text-base">{fmtEur.format(versamento)}</strong>,
+                  },
+                  {
+                    label: <><span className="block text-foreground font-bold">Totale versato di tasca tua</span>{n} × {fmtEur.format(versamento)}</>,
+                    value: <strong className="text-base">{fmtEurRound.format(versateTot)}</strong>,
+                  },
+                  {
+                    label: <><span className="block text-foreground font-bold">Interessi generati</span>obiettivo {fmtEurRound.format(fv)} − versato</>,
+                    value: <strong className="text-base">{fmtEurRound.format(interessi)}</strong>,
+                  },
+                ]}
+              />
             </div>
 
-            <p className="text-xs text-muted-foreground mb-8">
+            <p className="mt-4 text-sm text-muted-foreground max-w-[65ch]">
               Questo calcolo assume un rendimento costante e versamenti annuali a fine periodo.
             </p>
-          </div>
+          </section>
 
-          <Separator className="mb-8" />
-
-          {/* Chart */}
-          <div>
-            <h2 className="text-lg font-semibold mb-4">Proiezione dell'accumulo</h2>
-            <AccumuloChart versamento={versamento} r={r} n={n} fv={fv} />
-          </div>
+          {/* Proiezione */}
+          <section aria-labelledby="proiezione" className="mt-16">
+            <SectionTitle id="proiezione">Proiezione dell'accumulo</SectionTitle>
+            <div className="px-panel mt-5 px-2 py-4 sm:px-4">
+              <ul className="px-2 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                {LINEE.map(l => (
+                  <li key={l.key} className="flex items-center gap-2">
+                    <LineSwatch color={l.color} dashed={l.dashed} />
+                    {l.key}
+                  </li>
+                ))}
+              </ul>
+              <AccumuloChart versamento={versamento} r={r} n={n} fv={fv} />
+            </div>
+          </section>
         </>
       )}
 

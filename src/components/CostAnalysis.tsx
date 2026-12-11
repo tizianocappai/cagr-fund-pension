@@ -3,7 +3,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -11,10 +10,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ChartTooltip } from '@/components/ui/chart-tooltip'
-import { fmtEur, fmtEurRound, tickY } from '@/lib/formatters'
+import { ResultRows } from '@/components/ui/result-rows'
+import { LineSwatch } from '@/components/ui/line-swatch'
+import { fmtDec, fmtEur, fmtEurRound, niceTicks, tickY } from '@/lib/formatters'
+import { useWide } from '@/lib/useWide'
+import { INK, AZZURRO, ROSSO, BORDO, NEBBIA, AXIS_TICK } from '@/lib/chartPalette'
 import {
   calculateTER,
   calculateAverageCapital,
@@ -24,6 +25,11 @@ import {
   getCostBenchmark,
 } from '@/lib/costAnalysis'
 import type { Flow } from '@/components/ForecastChart'
+
+const LINEE = [
+  { key: 'Con TER ottimizzato', color: AZZURRO, dashed: false },
+  { key: 'Con TER attuale', color: INK, dashed: true },
+] as const
 
 interface Results {
   xirr: number
@@ -46,6 +52,7 @@ interface Props {
 }
 
 export function CostAnalysis({ results, flow }: Props) {
+  const wide = useWide()
   // Calculate metrics
   const avgCapital = calculateAverageCapital(results.yearRows)
   const ter = calculateTER(Math.abs(results.totalFees), avgCapital, results.years)
@@ -70,11 +77,7 @@ export function CostAnalysis({ results, flow }: Props) {
   // TER comparison status
   const terDiff = ter - benchmark.ter
   const terStatus =
-    terDiff > 0.002
-      ? { label: 'Sopra media', color: 'text-error' }
-      : terDiff < -0.001
-        ? { label: 'Sotto media', color: 'text-primary' }
-        : { label: 'In linea', color: 'text-foreground' }
+    terDiff > 0.002 ? 'Sopra media' : terDiff < -0.001 ? 'Sotto media' : 'In linea'
 
   // Chart data: yearly fees
   const feesChartData = React.useMemo(() => results.yearRows.map(row => ({
@@ -111,254 +114,194 @@ export function CostAnalysis({ results, flow }: Props) {
     return points
   }, [results.currentValue, results.xirr, avgAnnualContribution, ter, optimizedTER])
 
-  const projectionYMax = Math.ceil(projectionData[projectionData.length - 1]['Con TER ottimizzato'] / 10000) * 10000
+  const lastPoint = projectionData[projectionData.length - 1]
+  const projY = niceTicks(Math.max(lastPoint['Con TER attuale'], lastPoint['Con TER ottimizzato']))
+  const feesY = niceTicks(Math.max(...feesChartData.map(d => d.Spese), 1), 4)
+
+  const scenario = (title: string, sc: typeof currentScenario) => (
+    <div>
+      <h4 className="font-bold">{title}</h4>
+      <div className="mt-1">
+        <ResultRows
+          rows={[
+            { label: 'Spese future stimate', value: <span className="text-destructive">−{fmtEurRound.format(sc.totalFees)}</span> },
+            { label: 'Capitale finale netto', value: <strong className="text-base">{fmtEurRound.format(sc.finalCapital)}</strong> },
+          ]}
+        />
+      </div>
+    </div>
+  )
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Info callout */}
-      <Alert>
-        <AlertDescription>
-          <p className="font-bold mb-1">Cosa sono i costi?</p>
-          <p>
-            Il <strong>TER (Total Expense Ratio)</strong> misura il costo annuo del fondo come
-            percentuale del patrimonio. Include commissioni di gestione, spese amministrative e altri
-            oneri. Un TER più basso significa che una quota maggiore del tuo capitale lavora per te.
-          </p>
-        </AlertDescription>
-      </Alert>
+    <>
+      <p className="mt-3 text-muted-foreground max-w-[65ch]">
+        <strong className="text-foreground">Cosa sono i costi?</strong>{' '}
+        Il <strong className="text-foreground">TER (Total Expense Ratio)</strong> misura il costo annuo del fondo come
+        percentuale del patrimonio. Include commissioni di gestione, spese amministrative e altri
+        oneri. Un TER più basso significa che una quota maggiore del tuo capitale lavora per te.
+      </p>
 
-      {/* TER Comparison */}
-      <div>
-        <h3 className="text-base font-semibold mb-3">
-          TER Confronto
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Il tuo TER</CardDescription>
-              <CardTitle className="text-2xl">{(ter * 100).toFixed(2)}%</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Costo effettivo annuo
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Media mercato</CardDescription>
-              <CardTitle className="text-2xl">{(benchmark.ter * 100).toFixed(2)}%</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                {benchmark.label} ({benchmark.range})
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Valutazione</CardDescription>
-              <CardTitle className={`text-2xl ${terStatus.color}`}>
-                {terStatus.label}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                {terDiff > 0
-                  ? `+${(terDiff * 100).toFixed(2)}pp sopra`
-                  : `${(terDiff * 100).toFixed(2)}pp sotto`}
-              </p>
-            </CardContent>
-          </Card>
+      {/* TER Confronto */}
+      <div className="mt-8 print:break-inside-avoid">
+        <h3 className="text-xl font-bold">Confronto TER</h3>
+        <div className="px-panel mt-4 px-4 py-4 sm:px-6 sm:py-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10">
+          <div>
+            <h4 className="text-lg font-bold">Il tuo TER</h4>
+            <p className="mt-1 text-display leading-tight font-bold">{fmtDec(ter * 100, 2)}%</p>
+            <p className="mt-1 text-sm text-muted-foreground">Costo effettivo annuo</p>
+          </div>
+          <ResultRows
+            rows={[
+              {
+                label: <><span className="block text-foreground font-bold">Media mercato</span>{benchmark.label} ({benchmark.range})</>,
+                value: <strong className="text-base">{fmtDec(benchmark.ter * 100, 2)}%</strong>,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Valutazione</span>{terDiff > 0 ? `+${fmtDec(terDiff * 100, 2)}pp sopra` : `${fmtDec(terDiff * 100, 2)}pp sotto`}</>,
+                value: <strong className="text-base">{terStatus}</strong>,
+              },
+            ]}
+          />
         </div>
       </div>
 
-      {/* Historical Impact */}
-      <div>
-        <h3 className="text-base font-semibold mb-3">
-          Impatto Storico
-        </h3>
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <tbody>
-              <tr className="border-b border-border">
-                <td className="px-4 py-3 font-medium">Spese totali pagate</td>
-                <td className="px-4 py-3 text-right font-mono text-error">
-                  {fmtEur.format(costImpact.feesPaid)}
-                </td>
-              </tr>
-              <tr className="border-b border-border bg-muted">
-                <td className="px-4 py-3 font-medium">
-                  Capitale perso
-                  <span className="block text-xs text-muted-foreground font-normal mt-1">
-                    Se investite, le spese sarebbero cresciute a questo valore
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-right font-mono font-bold text-error">
-                  {fmtEur.format(costImpact.lostCapital)}
-                </td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 pl-8 text-muted-foreground">├─ Spese dirette</td>
-                <td className="px-4 py-3 text-right font-mono text-muted-foreground">
-                  {fmtEur.format(costImpact.feesPaid)} ({((costImpact.feesPaid / costImpact.lostCapital) * 100).toFixed(0)}%)
-                </td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 pl-8 text-muted-foreground">└─ Rendimento mancato</td>
-                <td className="px-4 py-3 text-right font-mono text-muted-foreground">
-                  {fmtEur.format(costImpact.missedReturn)} ({((costImpact.missedReturn / costImpact.lostCapital) * 100).toFixed(0)}%)
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      {/* Impatto Storico */}
+      <div className="mt-10 print:break-inside-avoid">
+        <h3 className="text-xl font-bold">Impatto storico</h3>
+        <div className="px-panel mt-4 px-4 py-2 sm:px-6 max-w-3xl">
+          <ResultRows
+            rows={[
+              {
+                label: <span className="text-foreground font-bold">Spese totali pagate</span>,
+                value: <strong className="text-base">−{fmtEur.format(costImpact.feesPaid)}</strong>,
+                tone: 'loss',
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Capitale perso</span>Se investite, le spese sarebbero cresciute a questo valore</>,
+                value: <strong className="text-xl">{fmtEur.format(costImpact.lostCapital)}</strong>,
+                tone: 'loss',
+              },
+              {
+                label: <span className="pl-4 block">di cui spese dirette</span>,
+                value: <>{fmtEur.format(costImpact.feesPaid)} <span className="text-muted-foreground">({fmtDec((costImpact.feesPaid / costImpact.lostCapital) * 100, 0)}%)</span></>,
+              },
+              {
+                label: <span className="pl-4 block">di cui rendimento mancato</span>,
+                value: <>{fmtEur.format(costImpact.missedReturn)} <span className="text-muted-foreground">({fmtDec((costImpact.missedReturn / costImpact.lostCapital) * 100, 0)}%)</span></>,
+              },
+            ]}
+          />
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
+        <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
           Il "capitale perso" include sia le spese pagate che il rendimento che avresti ottenuto
           investendo quegli importi.
         </p>
       </div>
 
-      {/* Future Projection */}
-      <div>
-        <h3 className="text-base font-semibold mb-3">
-          Proiezione Futura (30 anni)
-        </h3>
-
-        <Alert className="mb-4">
-          <AlertDescription>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-bold mb-2">Con TER attuale ({(ter * 100).toFixed(2)}%)</p>
-                <div className="flex flex-col gap-1 text-xs">
-                  <div className="flex justify-between">
-                    <span>Spese future stimate:</span>
-                    <span className="font-mono">{fmtEurRound.format(currentScenario.totalFees)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Capitale finale netto:</span>
-                    <span className="font-mono font-bold">{fmtEurRound.format(currentScenario.finalCapital)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <p className="font-bold mb-2">Con TER ottimizzato ({(optimizedTER * 100).toFixed(2)}%)</p>
-                <div className="flex flex-col gap-1 text-xs">
-                  <div className="flex justify-between">
-                    <span>Spese future stimate:</span>
-                    <span className="font-mono">{fmtEurRound.format(optimizedScenario.totalFees)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Capitale finale netto:</span>
-                    <span className="font-mono font-bold">{fmtEurRound.format(optimizedScenario.finalCapital)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {potentialSavings > 1000 && (
-              <div className="mt-3 pt-3 border-t border-primary">
-                <p className="font-bold text-primary">
-                  Riducendo i costi potresti avere {fmtEurRound.format(potentialSavings)} in più
-                  tra 30 anni!
-                </p>
-              </div>
-            )}
-          </AlertDescription>
-        </Alert>
-
-        {/* Projection Chart */}
-        <div role="img" aria-label="Grafico: proiezione costi futuri">
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={projectionData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="#e5e5e5" strokeDasharray="4 2" />
-              <XAxis
-                dataKey="anno"
-                tickFormatter={v => (v === 0 ? 'Oggi' : `+${v}y`)}
-                tick={{ fontSize: 11, fill: '#737373' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, projectionYMax]}
-                tickFormatter={tickY}
-                tick={{ fontSize: 11, fill: '#737373' }}
-                axisLine={false}
-                tickLine={false}
-                width={62}
-              />
-              <Tooltip content={<ChartTooltip />} />
-              <Legend
-                iconType="plainline"
-                iconSize={16}
-                wrapperStyle={{ fontSize: 11, color: '#737373', paddingTop: 8 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="Con TER attuale"
-                stroke="#f59e0b"
-                strokeWidth={2.5}
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="Con TER ottimizzato"
-                stroke="#00703c"
-                strokeWidth={2.5}
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+      {/* Proiezione Futura */}
+      <div className="mt-10">
+        <h3 className="text-xl font-bold">Proiezione costi (30 anni)</h3>
+        <div className="px-panel mt-4 px-4 py-4 sm:px-6 sm:py-5 print:break-inside-avoid">
+          <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+            {scenario(`Con TER attuale (${fmtDec(ter * 100, 2)}%)`, currentScenario)}
+            {scenario(`Con TER ottimizzato (${fmtDec(optimizedTER * 100, 2)}%)`, optimizedScenario)}
+          </div>
+          {potentialSavings > 1000 && (
+            <p className="mt-4 text-lg font-bold">
+              Riducendo i costi potresti avere {fmtEurRound.format(potentialSavings)} in più
+              tra 30 anni!
+            </p>
+          )}
         </div>
 
-        <p className="text-xs text-muted-foreground mt-2">
+        {potentialSavings > 1000 && (
+        <div className="px-panel mt-5 px-2 py-4 sm:px-4 print:hidden">
+          <ul className="px-2 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            {LINEE.map(l => (
+              <li key={l.key} className="flex items-center gap-2">
+                <LineSwatch color={l.color} dashed={l.dashed} />
+                {l.key}
+              </li>
+            ))}
+          </ul>
+          <div role="img" aria-label="Grafico: proiezione costi futuri">
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={projectionData} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+                <CartesianGrid stroke={NEBBIA} vertical={false} />
+                <XAxis
+                  dataKey="anno"
+                  tickFormatter={v => (v === 0 ? 'Oggi' : `+${v}`)}
+                  interval={wide ? 4 : 9}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[0, projY.top]}
+                  ticks={projY.ticks}
+                  tickFormatter={tickY}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                  width={64}
+                />
+                <Tooltip content={<ChartTooltip colorProp="stroke" />} cursor={{ stroke: BORDO }} />
+                {LINEE.map(l => (
+                  <Line
+                    key={l.key}
+                    type="monotone"
+                    dataKey={l.key}
+                    stroke={l.color}
+                    strokeWidth={l.dashed ? 2 : 3}
+                    strokeDasharray={l.dashed ? '4 2' : undefined}
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        )}
+
+        <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
           Proiezione basata su: contributi annui medi di {fmtEurRound.format(avgAnnualContribution)},
-          rendimento {(results.xirr * 100).toFixed(1)}% annuo. I valori sono indicativi.
+          rendimento {fmtDec(results.xirr * 100, 1)}% annuo. I valori sono indicativi.
         </p>
       </div>
 
-      {/* Yearly Fees Evolution */}
-      <div>
-        <h3 className="text-base font-semibold mb-3">
-          Evoluzione Spese Anno per Anno
-        </h3>
-
-        <div role="img" aria-label="Grafico: spese pagate per anno">
+      {/* Evoluzione Spese */}
+      <div className="mt-10 print:break-inside-avoid">
+        <h3 className="text-xl font-bold">Evoluzione spese anno per anno</h3>
+        <div className="px-panel mt-4 px-2 py-4 sm:px-4" role="img" aria-label="Grafico: spese pagate per anno">
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={feesChartData} barCategoryGap="30%">
-              <CartesianGrid vertical={false} stroke="#e5e5e5" />
-              <XAxis
-                dataKey="year"
-                tick={{ fontSize: 11, fill: '#737373' }}
-                axisLine={false}
-                tickLine={false}
-              />
+            <BarChart data={feesChartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke={NEBBIA} />
+              <XAxis dataKey="year" tick={AXIS_TICK} axisLine={false} tickLine={false} />
               <YAxis
-                tickFormatter={v => `€${v}`}
-                tick={{ fontSize: 11, fill: '#737373' }}
+                domain={[0, feesY.top]}
+                ticks={feesY.ticks}
+                tickFormatter={tickY}
+                tick={AXIS_TICK}
                 axisLine={false}
                 tickLine={false}
-                width={48}
+                width={64}
               />
-              <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="Spese" fill="#dc2626" radius={[2, 2, 0, 0]} />
+              <Tooltip content={<ChartTooltip labelPrefix="" colorProp="fill" />} cursor={{ fill: NEBBIA, fillOpacity: 0.5 }} />
+              <Bar dataKey="Spese" fill={ROSSO} radius={0} maxBarSize={32} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {results.yearRows.length > 1 && (
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
             Trend: le spese crescono proporzionalmente al patrimonio investito
             {avgCapital > 0 &&
-              ` (${((Math.abs(results.totalFees) / avgCapital / results.years) * 100).toFixed(2)}% annuo)`}
+              ` (${fmtDec((Math.abs(results.totalFees) / avgCapital / results.years) * 100, 2)}% annuo)`}
           </p>
         )}
       </div>
-    </div>
+    </>
   )
 }

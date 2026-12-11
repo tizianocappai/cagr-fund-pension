@@ -37,12 +37,12 @@ export function getCostBenchmark(flow: 'cometa' | 'fonte'): CostBenchmark {
     cometa: {
       ter: 0.003, // 0.30%
       label: 'Fondi pensione negoziali',
-      range: '0.20-0.40%',
+      range: '0,20–0,40%',
     },
     fonte: {
       ter: 0.0035, // 0.35%
       label: 'Fondi pensione negoziali',
-      range: '0.25-0.45%',
+      range: '0,25–0,45%',
     },
   }
 

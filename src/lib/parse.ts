@@ -27,6 +27,12 @@ export function parseEur(s: string): number {
  * Parses a percentage string (e.g. "3,5" or "3.5") and returns a decimal rate (0.035).
  * Returns 0 for invalid or negative values.
  */
+/** Like parseRate but keeps negative values (a fund can lose money): "-2,76" → -0.0276. */
+export function parseSignedRate(s: string): number {
+  const n = parseFloat(s.replace(',', '.'))
+  return isNaN(n) ? 0 : n / 100
+}
+
 export function parseRate(s: string): number {
   const n = parseFloat(s.replace(',', '.'))
   return isNaN(n) || n < 0 ? 0 : n / 100

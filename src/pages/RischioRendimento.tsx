@@ -1,320 +1,370 @@
-import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import * as React from 'react'
 import { MonteCarlo } from '@/components/MonteCarlo'
+import { PageDialog } from '@/components/PageDialog'
+import { SectionTitle } from '@/components/ui/section-title'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { PixelCursor } from '@/components/ui/pixel-cursor'
+import { cn } from '@/lib/utils'
 import { useMeta } from '@/lib/useMeta'
+import { AZZURRO, BORDO } from '@/lib/chartPalette'
 
 interface Comparto {
+  id: string
   titolo: string
   descrizione: string
   azioni: string
   obbligazioni: string
+  /** Lower bound of the equity share, for the allocation bar. */
+  azioniPct: number
   rendimentoStorico: string
   orizzonteTemporale: string
   nota: string
   rischioLabel: string
-  rischioColor: string
 }
 
 const comparti: Comparto[] = [
   {
+    id: 'fermo',
     titolo: 'Qui non si muove niente',
     descrizione:
       'Il comparto più conservativo. Quasi tutti i soldi sono in obbligazioni: la crescita è lenta e costante, senza grandi salite o discese. Non diventerai ricchissimo velocemente, ma è difficile anche perdere tanto.',
     azioni: '10%',
     obbligazioni: '90%',
+    azioniPct: 10,
     rendimentoStorico: '0,5–1%',
     orizzonteTemporale: 'Breve — fino a 5 anni',
-    nota: 'Come tenere i soldi sotto un materasso, ma un po\u2019 più intelligente.',
+    nota: 'Come tenere i soldi sotto un materasso, ma un po’ più intelligente.',
     rischioLabel: 'Rischio basso',
-    rischioColor: '#00703c',
   },
   {
+    id: 'si-muove',
     titolo: 'Eppur si muove',
     descrizione:
-      'Una piccola parte dei soldi entra in azioni, il resto resta in obbligazioni. Il valore può salire un po\u2019 di più rispetto al comparto precedente, ma anche scendere leggermente.',
+      'Una piccola parte dei soldi entra in azioni, il resto resta in obbligazioni. Il valore può salire un po’ di più rispetto al comparto precedente, ma anche scendere leggermente.',
     azioni: '30%',
     obbligazioni: '70%',
+    azioniPct: 30,
     rendimentoStorico: '1–2%',
     orizzonteTemporale: 'Medio — 5–10 anni',
     nota: 'Un equilibrio tra ricerca di rendimento e necessità di stabilità.',
     rischioLabel: 'Rischio medio-basso',
-    rischioColor: '#f59e0b',
   },
   {
+    id: 'niente-male',
     titolo: 'Niente male',
     descrizione:
       'Una buona parte dei soldi è investita in azioni. Nel tempo può crescere di più, ma ci saranno anche momenti in cui il valore scende. Serve pazienza.',
     azioni: '60%',
     obbligazioni: '40%',
+    azioniPct: 60,
     rendimentoStorico: '2–4%',
     orizzonteTemporale: 'Lungo — 10–20 anni',
     nota: 'Come le montagne russe: ci sono alti e bassi, ma nel lungo periodo si può arrivare più in alto.',
     rischioLabel: 'Rischio medio-alto',
-    rischioColor: '#f97316',
   },
   {
+    id: 'pensione',
     titolo: 'Forse andrò in pensione',
     descrizione:
       'Il comparto più aggressivo. La maggior parte dei soldi è in azioni: grandi possibilità di crescita, ma anche forti oscillazioni. Nel lungo periodo può dare i risultati più alti.',
     azioni: '80–90%',
     obbligazioni: '10–20%',
+    azioniPct: 80,
     rendimentoStorico: '4–6%',
     orizzonteTemporale: 'Molto lungo — oltre 20 anni',
     nota: 'Come un viaggio avventuroso: può essere faticoso e incerto, ma anche molto gratificante.',
     rischioLabel: 'Rischio alto',
-    rischioColor: '#d4351c',
   },
 ]
+
+const PERDITA = [
+  { periodo: '1 anno', perdita: '~28%', rendimento: '~9,5%' },
+  { periodo: '5 anni', perdita: '~14%', rendimento: '~8,5%' },
+  { periodo: '10 anni', perdita: '~5%', rendimento: '~8%' },
+  { periodo: '20 anni', perdita: '<1%', rendimento: '~7,5%' },
+  { periodo: '30 anni', perdita: '0%', rendimento: '~7%' },
+]
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#comparti', question: 'Che comparti ci sono?', hint: 'I quattro comparti' },
+  { href: '#ricerca', question: 'Il tempo abbassa il rischio?', hint: 'Cosa dice la ricerca' },
+  { href: '#simulazione', question: 'Raggiungerò il mio obiettivo?', hint: 'Simulazione Monte Carlo' },
+]
+
+// Allocation colours (world palette): equity azzurro, bonds bordo-grigio-azzurro.
+
+// ── Elementi del mondo ────────────────────────────────────────────────────────
+
+/** Square pixel bullet, coloured by the surrounding text. */
+function PixelBullet() {
+  return <span aria-hidden="true" className="mt-[0.6em] size-2 shrink-0 bg-current" />
+}
+
+// ── Pagina ────────────────────────────────────────────────────────────────────
 
 export default function RischioRendimento() {
   useMeta(
     'Quale comparto scegliere? Rischio e rendimento del fondo pensione',
     'Scopri la differenza tra i comparti azionario e obbligazionario del fondo pensione complementare. Simulazione Monte Carlo per visualizzare scenari di rendimento futuri.',
   )
+  const [selectedId, setSelectedId] = React.useState(comparti[0].id)
+  const c = comparti.find(x => x.id === selectedId) ?? comparti[0]
+
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Devo rischiare?</h1>
-        <p className="mt-2 text-muted-foreground">
-          Capire il rapporto tra rischio e rendimento per scegliere il comparto giusto.
-        </p>
-      </header>
+      <PageDialog
+        title="Devo rischiare?"
+        lead="Capire il rapporto tra rischio e rendimento per scegliere il comparto giusto."
+        aside={
+          <>
+            <h2 className="font-pixel text-2xl">Cosa vuoi vedere?</h2>
+            <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+          </>
+        }
+      >
+        <div className="mt-5 flex flex-col gap-3 text-lg leading-snug">
+          <p>
+            Immagina di avere un salvadanaio speciale dove puoi mettere i tuoi soldi per farli
+            crescere nel tempo. Non esiste però un solo modo di farlo: ci sono diversi{' '}
+            <strong>comparti</strong>, cioè diversi modi di investire.
+          </p>
+          <p>
+            Di solito i comparti disponibili sono quattro. La differenza principale tra loro è come
+            vengono divisi i soldi tra due categorie:
+          </p>
+          <ul className="flex flex-col gap-2">
+            <li className="flex gap-3">
+              <PixelBullet />
+              <span><strong>Azioni</strong> — possono crescere tanto, ma anche scendere</span>
+            </li>
+            <li className="flex gap-3">
+              <PixelBullet />
+              <span><strong>Obbligazioni</strong> — crescono più lentamente, ma sono più stabili</span>
+            </li>
+          </ul>
+        </div>
 
-      {/* Introduzione */}
-      <div className="flex flex-col gap-4 mb-8 text-sm leading-relaxed">
-        <p>
-          Immagina di avere un salvadanaio speciale dove puoi mettere i tuoi soldi per farli
-          crescere nel tempo. Non esiste però un solo modo di farlo: ci sono diversi{' '}
-          <strong>comparti</strong>, cioè diversi modi di investire.
+        <p className="mt-5 text-window-muted leading-relaxed">
+          I nomi usati qui sotto sono{' '}
+          <strong className="text-window-foreground">completamente fittizi</strong> e servono solo
+          per spiegare il concetto in modo più diretto.
         </p>
-        <p>
-          Di solito i comparti disponibili sono quattro. La differenza principale tra loro è come
-          vengono divisi i soldi tra due categorie:
-        </p>
-        <ul className="list-disc pl-5 flex flex-col gap-1">
-          <li>
-            <strong>Azioni</strong> — possono crescere tanto, ma anche scendere
-          </li>
-          <li>
-            <strong>Obbligazioni</strong> — crescono più lentamente, ma sono più stabili
-          </li>
-        </ul>
-        <p>
-          I nomi usati qui sotto sono <strong>completamente fittizi</strong> e servono solo per
-          spiegare il concetto in modo più diretto.
-        </p>
-      </div>
-
-      <Separator className="mb-8" />
+      </PageDialog>
 
       {/* Comparti */}
-      <div className="flex flex-col gap-6 mb-8">
-        {comparti.map((c, i) => (
-          <div key={c.titolo} className="rounded-lg border border-border overflow-hidden">
-            {/* Header banda colorata */}
-            <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-muted">
-              <p className="font-bold text-sm">{i + 1}. {c.titolo}</p>
-              <span
-                className="text-xs font-semibold px-2 py-0.5 rounded-full border"
-                style={{ color: c.rischioColor, borderColor: c.rischioColor }}
-              >
-                {c.rischioLabel}
-              </span>
+      <section aria-labelledby="comparti" className="mt-16">
+        <SectionTitle id="comparti">I quattro comparti</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
+          Dal più tranquillo al più avventuroso. Scegline uno per vedere come divide i soldi tra
+          azioni e obbligazioni.
+        </p>
+
+        <div className="mt-5 grid gap-5 md:grid-cols-[17rem_1fr]">
+          <fieldset className="px-window m-0 px-2 py-2 sm:px-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 content-start">
+            <legend className="sr-only">Comparto</legend>
+            {comparti.map(x => {
+              const checked = selectedId === x.id
+              return (
+                <label
+                  key={x.id}
+                  className={cn(
+                    'group flex items-baseline gap-3 rounded-sm px-2 py-2.5 cursor-pointer',
+                    'has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-gold',
+                    checked ? 'text-gold' : 'text-window-foreground',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="comparto"
+                    value={x.id}
+                    checked={checked}
+                    onChange={() => setSelectedId(x.id)}
+                    className="sr-only"
+                  />
+                  <span aria-hidden="true" className="flex h-[1lh] items-center text-lg leading-snug">
+                    <PixelCursor
+                      className={cn(
+                        'transition-opacity duration-100',
+                        checked ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                      )}
+                    />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="font-bold text-lg leading-snug">{x.titolo}</span>
+                    <span className="text-sm text-window-muted">{x.rischioLabel}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </fieldset>
+
+          <div className="px-panel px-4 py-4 sm:px-6 sm:py-5" aria-live="polite">
+            <h3 className="text-xl font-bold">{c.titolo}</h3>
+            <p className="text-sm text-muted-foreground">{c.rischioLabel}</p>
+            <p className="mt-3 max-w-[65ch]">{c.descrizione}</p>
+
+            <h4 className="mt-5 text-sm text-muted-foreground">Esempio teorico di bilanciamento</h4>
+            <div className="px-field mt-1.5 flex h-10" aria-hidden="true">
+              <div style={{ width: `${c.azioniPct}%`, backgroundColor: AZZURRO }} />
+              <div className="flex-1" style={{ backgroundColor: BORDO }} />
             </div>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-3" style={{ backgroundColor: AZZURRO }} />
+                <span className="text-muted-foreground">Azioni</span>
+                <strong>{c.azioni}</strong>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-3" style={{ backgroundColor: BORDO }} />
+                <span className="text-muted-foreground">Obbligazioni</span>
+                <strong>{c.obbligazioni}</strong>
+              </li>
+            </ul>
 
-            <div className="px-4 py-4 flex flex-col gap-4">
-              <p className="text-sm leading-relaxed">{c.descrizione}</p>
-
-              {/* Bilanciamento */}
+            <dl className="mt-5 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs tracking-widest uppercase text-muted-foreground mb-2">
-                  Esempio teorico di bilanciamento
-                </p>
-                <div className="flex gap-6 text-sm">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-muted-foreground">Azioni</span>
-                    <span className="font-mono font-semibold">{c.azioni}</span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-muted-foreground">Obbligazioni</span>
-                    <span className="font-mono font-semibold">{c.obbligazioni}</span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-muted-foreground">Rendimento storico ipotetico</span>
-                    <span className="font-mono font-semibold">{c.rendimentoStorico} annuo</span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-muted-foreground">Orizzonte temporale indicativo</span>
-                    <span className="font-mono font-semibold">{c.orizzonteTemporale}</span>
-                  </div>
-                </div>
+                <dt className="text-sm">Rendimento storico ipotetico</dt>
+                <dd className="text-xl font-bold">{c.rendimentoStorico} annuo</dd>
               </div>
+              <div>
+                <dt className="text-sm">Orizzonte temporale indicativo</dt>
+                <dd className="text-xl font-bold">{c.orizzonteTemporale}</dd>
+              </div>
+            </dl>
 
-              {/* Barra visiva */}
-              <div className="flex h-3 w-full overflow-hidden rounded-full border border-border">
-                <div
-                  className="h-full bg-[hsl(221.2_83.2%_53.3%)] transition-all"
-                  style={{ width: c.azioni.replace('–', '-').split(/[-–]/)[0].trim().replace(/%/g, '') + '%' }}
-                  title="Azioni"
-                />
-                <div className="h-full flex-1 bg-[hsl(48_96%_53%)]" title="Obbligazioni" />
-              </div>
-              <div className="flex justify-between text-xs text-muted-foreground -mt-2">
-                <span>Azioni</span>
-                <span>Obbligazioni</span>
-              </div>
-
-              <p className="text-xs text-muted-foreground italic border-l-2 border-border pl-3">
-                {c.nota}
-              </p>
-            </div>
+            <p className="mt-5 text-muted-foreground max-w-[65ch]">{c.nota}</p>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <Separator className="mb-8" />
-
-      {/* Nota importante */}
-      <Alert className="flex flex-col gap-2">
-        <AlertDescription>
-        <p className="font-bold">Nota importante</p>
-        <p>
-          Le percentuali indicate sono <strong>solo teoriche</strong> e servono come riferimento
-          per capire il livello di rischio e come viene bilanciato il portafoglio tra azioni e
-          obbligazioni. Nella realtà ogni fondo pensione può avere percentuali diverse e variabili
-          nel tempo in base alla strategia adottata.
-        </p>
-        <p>
-          Scegliere il comparto giusto dipende da quanto sei disposto a vedere i tuoi soldi salire
-          e scendere nel tempo, e da quanto manca al momento in cui vorrai utilizzarli.
-        </p>
-        </AlertDescription>
-      </Alert>
-
-      <Separator className="mb-8" />
+        <div className="mt-8 max-w-[65ch] flex flex-col gap-3 leading-relaxed">
+          <h3 className="text-lg font-bold">Nota importante</h3>
+          <p>
+            Le percentuali indicate sono <strong>solo teoriche</strong> e servono come riferimento
+            per capire il livello di rischio e come viene bilanciato il portafoglio tra azioni e
+            obbligazioni. Nella realtà ogni fondo pensione può avere percentuali diverse e variabili
+            nel tempo in base alla strategia adottata.
+          </p>
+          <p>
+            Scegliere il comparto giusto dipende da quanto sei disposto a vedere i tuoi soldi salire
+            e scendere nel tempo, e da quanto manca al momento in cui vorrai utilizzarli.
+          </p>
+        </div>
+      </section>
 
       {/* Cosa dice la ricerca */}
-      <div className="flex flex-col gap-6">
-        <div>
-          <h2 className="text-lg font-semibold mb-1">
-            Cosa dice la ricerca: il tempo abbassa il rischio
-          </h2>
-          <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-            Uno degli insegnamenti più solidi della finanza storica è che il rischio di perdere
-            denaro si riduce drasticamente all'aumentare dell'orizzonte temporale. Non è una
-            promessa, ma un dato che si ripete con grande coerenza su oltre un secolo di mercati.
-          </p>
-        </div>
+      <section aria-labelledby="ricerca" className="mt-16">
+        <SectionTitle id="ricerca">Cosa dice la ricerca</SectionTitle>
+        <p className="mt-3 text-lg font-bold max-w-[65ch]">Il tempo abbassa il rischio</p>
+        <p className="mt-1 text-muted-foreground max-w-[65ch]">
+          Uno degli insegnamenti più solidi della finanza storica è che il rischio di perdere
+          denaro si riduce drasticamente all'aumentare dell'orizzonte temporale. Non è una
+          promessa, ma un dato che si ripete con grande coerenza su oltre un secolo di mercati.
+        </p>
 
-        {/* Tabella probabilità perdita */}
-        <div>
-          <p className="text-xs tracking-widest uppercase text-muted-foreground mb-3">
-            Probabilità storica di rendimento negativo — mercato azionario globale (1900–2023)
-          </p>
-          <div className="rounded-lg border border-border overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted">
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Orizzonte temporale</th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">Probabilità di perdita</th>
-                  <th className="px-3 py-2 text-right font-medium text-muted-foreground">Rendimento medio annuo</th>
+        <div className="px-panel mt-5 px-3 py-3 sm:px-4 max-w-2xl">
+          <table className="w-full text-sm border-collapse">
+            <caption className="px-2 sm:px-3 pb-2 text-left text-muted-foreground">
+              Probabilità storica di rendimento negativo — mercato azionario globale (1900–2023)
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="px-2 sm:px-3 py-2 text-left font-bold">Orizzonte temporale</th>
+                <th scope="col" className="px-2 sm:px-3 py-2 text-right font-bold">Probabilità di perdita</th>
+                <th scope="col" className="px-2 sm:px-3 py-2 text-right font-bold">Rendimento medio annuo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PERDITA.map(r => (
+                <tr key={r.periodo} className="border-t border-border">
+                  <th scope="row" className="px-2 sm:px-3 py-2.5 text-left font-bold">{r.periodo}</th>
+                  <td className="px-2 sm:px-3 py-2.5 text-right">{r.perdita}</td>
+                  <td className="px-2 sm:px-3 py-2.5 text-right">{r.rendimento}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {[
-                  { periodo: '1 anno',   perdita: '~28%', rendimento: '~9,5%' },
-                  { periodo: '5 anni',   perdita: '~14%', rendimento: '~8,5%' },
-                  { periodo: '10 anni',  perdita: '~5%',  rendimento: '~8%'   },
-                  { periodo: '20 anni',  perdita: '<1%',  rendimento: '~7,5%' },
-                  { periodo: '30 anni',  perdita: '0%',   rendimento: '~7%'   },
-                ].map((r, i) => (
-                  <tr key={r.periodo} className={i % 2 === 0 ? 'bg-card' : 'bg-muted'}>
-                    <td className="px-3 py-2 font-medium">{r.periodo}</td>
-                    <td className="px-3 py-2 text-right font-mono">{r.perdita}</td>
-                    <td className="px-3 py-2 text-right font-mono">{r.rendimento}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            Dati basati su MSCI World e S&P 500, rendimenti nominali in dollari. Fonte: Dimson, Marsh &amp; Staunton,{' '}
-            <em>Triumph of the Optimists</em> (2002) aggiornato al 2023 tramite{' '}
-            <a href="https://www.credit-suisse.com/about-us/en/reports-research/csri.html" target="_blank" rel="noopener noreferrer">
-              Credit Suisse Global Investment Returns Yearbook
-            </a>.
-          </p>
+              ))}
+            </tbody>
+          </table>
         </div>
+        <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
+          Dati basati su MSCI World e S&P 500, rendimenti nominali in dollari. Fonte: Dimson, Marsh &amp; Staunton,{' '}
+          <em>Triumph of the Optimists</em> (2002) aggiornato al 2023 tramite{' '}
+          <a href="https://www.credit-suisse.com/about-us/en/reports-research/csri.html" target="_blank" rel="noopener noreferrer">
+            Credit Suisse Global Investment Returns Yearbook
+          </a>.
+        </p>
 
-        {/* Principi chiave */}
-        <div className="flex flex-col gap-4 text-sm leading-relaxed">
-          <div className="border-l-4 border-foreground pl-3">
-            <p className="font-semibold mb-1">Il principio della "regressione alla media"</p>
-            <p className="text-muted-foreground">
-              Nel breve periodo i mercati oscillano in modo imprevedibile. Nel lungo periodo tendono
-              a tornare verso la loro media storica di crescita. Jeremy Siegel, nel suo studio
-              pluridecennale sui mercati azionari USA dal 1802 al 2012, ha mostrato che nessun
-              periodo di 20 anni consecutivi ha mai chiuso in negativo in termini reali.
-              Fonte:{' '}
-              <a href="https://www.amazon.com/dp/0071800514" target="_blank" rel="noopener noreferrer">
-                Siegel, <em>Stocks for the Long Run</em>, 5ª ed. (2014)
-              </a>.
-            </p>
-          </div>
+        <ul className="mt-8 flex flex-col gap-6 max-w-[65ch] leading-relaxed">
+          <li className="flex gap-3">
+            <PixelBullet />
+            <div>
+              <h3 className="font-bold">Il principio della "regressione alla media"</h3>
+              <p className="mt-1 text-muted-foreground">
+                Nel breve periodo i mercati oscillano in modo imprevedibile. Nel lungo periodo tendono
+                a tornare verso la loro media storica di crescita. Jeremy Siegel, nel suo studio
+                pluridecennale sui mercati azionari USA dal 1802 al 2012, ha mostrato che nessun
+                periodo di 20 anni consecutivi ha mai chiuso in negativo in termini reali.
+                Fonte:{' '}
+                <a href="https://www.amazon.com/dp/0071800514" target="_blank" rel="noopener noreferrer">
+                  Siegel, <em>Stocks for the Long Run</em>, 5ª ed. (2014)
+                </a>.
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <PixelBullet />
+            <div>
+              <h3 className="font-bold">I fondi pensione italiani nel lungo periodo</h3>
+              <p className="mt-1 text-muted-foreground">
+                Secondo il rapporto COVIP 2023, i comparti azionari dei fondi pensione negoziali
+                italiani hanno registrato un rendimento medio netto annualizzato del{' '}
+                <strong className="text-foreground">+4,7%</strong> su un orizzonte di 10 anni
+                (2013–2023), contro il +2,1% dei comparti obbligazionari puri. Il TFR lasciato
+                in azienda nello stesso periodo si è rivalutato in media dell'1,7% annuo.
+                Fonte:{' '}
+                <a href="https://www.covip.it/pubblicazioni-e-statistiche/relazione-annuale" target="_blank" rel="noopener noreferrer">
+                  COVIP, Relazione annuale 2023
+                </a>.
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <PixelBullet />
+            <div>
+              <h3 className="font-bold">La regola pratica del "glide path"</h3>
+              <p className="mt-1 text-muted-foreground">
+                Molti fondi pensione adottano una strategia di <em>lifecycle</em>: si inizia con
+                un comparto azionario quando si è giovani e si ha davanti decenni di accumulo, per
+                poi spostarsi progressivamente verso comparti più conservativi man mano che ci si
+                avvicina alla pensione. Questa logica è supportata da ricerche Vanguard che mostrano
+                come la riduzione graduale del rischio nei 10 anni pre-pensione minimizzi l'impatto
+                di un eventuale crollo di mercato sul capitale accumulato.
+                Fonte:{' '}
+                <a href="https://institutional.vanguard.com/content/dam/inst/vanguard-has/insights-pdfs/glide-path-research.pdf" target="_blank" rel="noopener noreferrer">
+                  Vanguard, <em>Vanguard's approach to target-date funds</em> (2023)
+                </a>.
+              </p>
+            </div>
+          </li>
+        </ul>
 
-          <div className="border-l-4 border-foreground pl-3">
-            <p className="font-semibold mb-1">I fondi pensione italiani nel lungo periodo</p>
-            <p className="text-muted-foreground">
-              Secondo il rapporto COVIP 2023, i comparti azionari dei fondi pensione negoziali
-              italiani hanno registrato un rendimento medio netto annualizzato del{' '}
-              <strong className="text-foreground">+4,7%</strong> su un orizzonte di 10 anni
-              (2013–2023), contro il +2,1% dei comparti obbligazionari puri. Il TFR lasciato
-              in azienda nello stesso periodo si è rivalutato in media dell'1,7% annuo.
-              Fonte:{' '}
-              <a href="https://www.covip.it/pubblicazioni-e-statistiche/relazione-annuale" target="_blank" rel="noopener noreferrer">
-                COVIP, Relazione annuale 2023
-              </a>.
-            </p>
-          </div>
+        <p className="mt-8 text-sm text-muted-foreground max-w-[65ch] leading-relaxed">
+          <strong className="text-foreground">I dati storici non garantiscono rendimenti futuri.</strong>{' '}
+          Le performance passate dei mercati finanziari non sono indicative di quelle future. Questo
+          contenuto ha scopo puramente educativo e non costituisce consulenza finanziaria.
+        </p>
+      </section>
 
-          <div className="border-l-4 border-foreground pl-3">
-            <p className="font-semibold mb-1">La regola pratica del "glide path"</p>
-            <p className="text-muted-foreground">
-              Molti fondi pensione adottano una strategia di <em>lifecycle</em>: si inizia con
-              un comparto azionario quando si è giovani e si ha davanti decenni di accumulo, per
-              poi spostarsi progressivamente verso comparti più conservativi man mano che ci si
-              avvicina alla pensione. Questa logica è supportata da ricerche Vanguard che mostrano
-              come la riduzione graduale del rischio nei 10 anni pre-pensione minimizzi l'impatto
-              di un eventuale crollo di mercato sul capitale accumulato.
-              Fonte:{' '}
-              <a href="https://institutional.vanguard.com/content/dam/inst/vanguard-has/insights-pdfs/glide-path-research.pdf" target="_blank" rel="noopener noreferrer">
-                Vanguard, <em>Vanguard's approach to target-date funds</em> (2023)
-              </a>.
-            </p>
-          </div>
-        </div>
-
-        <Alert variant="destructive">
-          <AlertDescription className="text-xs">
-            I dati storici non garantiscono rendimenti futuri. Le performance passate dei mercati
-            finanziari non sono indicative di quelle future. Questo contenuto ha scopo puramente
-            educativo e non costituisce consulenza finanziaria.
-          </AlertDescription>
-        </Alert>
-      </div>
-
-      <Separator className="mb-8" />
-
-      {/* Monte Carlo simulation */}
-      <div>
-        <h2 className="text-lg font-semibold mb-1">Simulazione Monte Carlo</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      {/* Monte Carlo */}
+      <section aria-labelledby="simulazione" className="mt-16">
+        <SectionTitle id="simulazione">Simulazione Monte Carlo</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Inserisci i tuoi dati per simulare migliaia di possibili traiettorie di crescita del tuo fondo
           pensione e scoprire la probabilità di raggiungere il tuo obiettivo di capitale.
         </p>
-        <MonteCarlo />
-      </div>
+        <div className="mt-6">
+          <MonteCarlo />
+        </div>
+      </section>
 
     </div>
   )

@@ -14,10 +14,16 @@ import {
   YAxis,
 } from 'recharts'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { fmtEurRound, tickY } from '@/lib/formatters'
+import { PixelCursor } from '@/components/ui/pixel-cursor'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { PageDialog } from '@/components/PageDialog'
+import { SectionTitle } from '@/components/ui/section-title'
+import { cn } from '@/lib/utils'
+import { fmtEurRound, fmtPct1, tickY } from '@/lib/formatters'
+import { useWide } from '@/lib/useWide'
 import { parseEur } from '@/lib/parse'
+import { INK, AZZURRO, ROSSO, BORDO, NEBBIA, AXIS_TICK } from '@/lib/chartPalette'
+import { LineSwatch } from '@/components/ui/line-swatch'
 
 // ── Dati storici 2010-2024 ─────────────────────────────────────────────────────
 // Fonte: dati storici indicativi basati su MSCI World Net Return EUR e Bloomberg
@@ -50,7 +56,6 @@ interface Profile {
   equityPct: number
   bondsPct: number
   rischioLabel: string
-  rischioColor: string
   descrizione: string
 }
 
@@ -61,7 +66,6 @@ const PROFILES: Profile[] = [
     equityPct: 0.10,
     bondsPct: 0.90,
     rischioLabel: 'Rischio basso',
-    rischioColor: '#00703c',
     descrizione: '10% azionario globale, 90% obbligazionario governativo euro. Equivalente al comparto "garantito" o "obbligazionario" di un fondo pensione.',
   },
   {
@@ -70,7 +74,6 @@ const PROFILES: Profile[] = [
     equityPct: 0.30,
     bondsPct: 0.70,
     rischioLabel: 'Rischio medio-basso',
-    rischioColor: '#f59e0b',
     descrizione: '30% azionario globale, 70% obbligazionario governativo euro. Equivalente al comparto "bilanciato prudente" o "obbligazionario misto".',
   },
   {
@@ -79,7 +82,6 @@ const PROFILES: Profile[] = [
     equityPct: 0.60,
     bondsPct: 0.40,
     rischioLabel: 'Rischio medio-alto',
-    rischioColor: '#f97316',
     descrizione: '60% azionario globale, 40% obbligazionario governativo euro. Equivalente al comparto "bilanciato" di un fondo pensione.',
   },
   {
@@ -88,7 +90,6 @@ const PROFILES: Profile[] = [
     equityPct: 0.85,
     bondsPct: 0.15,
     rischioLabel: 'Rischio alto',
-    rischioColor: '#d4351c',
     descrizione: '85% azionario globale, 15% obbligazionario governativo euro. Equivalente al comparto "azionario" o "crescita" di un fondo pensione.',
   },
 ]
@@ -126,7 +127,11 @@ function simulatePac(
   })
 }
 
-// ── Custom tooltip rendimenti ─────────────────────────────────────────────────
+// ── Colori dei grafici (palette del mondo) ─────────────────────────────────────
+
+
+
+// ── Tooltip ───────────────────────────────────────────────────────────────────
 
 function RendimentiTooltip({ active, payload, label }: {
   active?: boolean
@@ -136,16 +141,14 @@ function RendimentiTooltip({ active, payload, label }: {
   if (!active || !payload?.length) return null
   const v = payload[0].value
   return (
-    <div className="rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-sm min-w-36">
-      <p className="font-semibold mb-1">{label}</p>
-      <p className={v >= 0 ? 'text-primary font-mono' : 'text-error font-mono'}>
-        {v >= 0 ? '+' : ''}{(v * 100).toFixed(1)}%
+    <div className="px-field px-2 py-1 text-sm min-w-28">
+      <p className="font-bold">{label}</p>
+      <p className={v >= 0 ? 'text-primary' : 'text-destructive'}>
+        {v >= 0 ? '+' : ''}{fmtPct1(v)}
       </p>
     </div>
   )
 }
-
-// ── Custom tooltip scenari ────────────────────────────────────────────────────
 
 function ScenariTooltip({ active, payload, label }: {
   active?: boolean
@@ -154,17 +157,74 @@ function ScenariTooltip({ active, payload, label }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-sm min-w-44">
-      <p className="font-semibold mb-1.5">{label}</p>
+    <div className="px-field px-2 py-1 text-sm min-w-48">
+      <p className="font-bold mb-0.5">{label}</p>
       {payload.map(p => (
-        <p key={p.name} className="flex justify-between gap-4" style={{ color: p.stroke }}>
+        <p key={p.name} className="flex justify-between gap-4">
           <span>{p.name}</span>
-          <span className="font-mono">{fmtEurRound.format(p.value)}</span>
+          <span>{fmtEurRound.format(p.value)}</span>
         </p>
       ))}
     </div>
   )
 }
+
+// ── Elementi del mondo ────────────────────────────────────────────────────────
+
+/** Pixel bullet list: a 2-pixel square marks each item, as in Gennaro's promises. */
+function PixelList({ children }: { children: React.ReactNode }) {
+  return <ul className="flex flex-col gap-3">{children}</ul>
+}
+
+function PixelItem({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span aria-hidden="true" className="mt-[0.6em] size-2 shrink-0 bg-foreground" />
+      <p>
+        <strong>{title}</strong>{' '}
+        <span className="text-muted-foreground">{children}</span>
+      </p>
+    </li>
+  )
+}
+
+const FISCALITA: [string, string, string][] = [
+  ['Deducibilità contributi', 'Nessuna — versamenti a carico tuo al 100%, senza sgravi IRPEF', "Deducibili fino a 5.300 € / anno dall'imponibile IRPEF"],
+  ['Tassazione rendimenti', '26% su plusvalenze e dividendi (imposta sostitutiva)', '20% sui rendimenti maturati annualmente (imposta sostitutiva ridotta)'],
+  ['Tassazione in uscita', '26% sulle plusvalenze al momento della vendita', '9–15% sul capitale accumulato, con aliquota che scende negli anni'],
+  ['TFR', 'Non applicabile — il TFR non può essere destinato a ETF', 'Il TFR può essere destinato al fondo pensione con vantaggi fiscali'],
+  ['Contributo datore di lavoro', 'Non previsto — nessun apporto aggiuntivo del datore', 'Il datore può versare una quota aggiuntiva, spesso obbligatoria'],
+  ['Liquidità', 'Piena — puoi vendere in qualsiasi momento', 'Vincolata — riscatto anticipato consentito solo in casi specifici'],
+]
+
+const ETFS = [
+  {
+    titolo: 'Azionario globale',
+    rischio: 'Rischio alto',
+    nome: 'iShares Core MSCI World UCITS ETF',
+    isin: 'IE00B4L5Y983',
+    ter: '0,20% / anno',
+    struttura: 'Accumulazione',
+    replica: 'MSCI World — ~1.400 aziende in 23 paesi sviluppati',
+  },
+  {
+    titolo: 'Obbligazionario governativo',
+    rischio: 'Rischio basso',
+    nome: 'iShares Core € Govt Bond UCITS ETF',
+    isin: 'IE00B4WXJJ64',
+    ter: '0,07% / anno',
+    struttura: 'Distribuzione',
+    replica: 'Bloomberg Euro Aggregate Government — titoli di stato area euro',
+  },
+]
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#fiscalita', question: 'Che tasse pago con gli ETF?', hint: 'Fiscalità' },
+  { href: '#mattoni', question: 'Quali ETF uso?', hint: 'I due mattoni' },
+  { href: '#profilo', question: 'Quanto rischio mi prendo?', hint: 'Profilo di rischio' },
+  { href: '#scenari', question: 'Quanto potrei mettere da parte?', hint: 'Scenari futuri' },
+  { href: '#btp', question: 'E i BTP?', hint: 'Bonus: i BTP' },
+]
 
 // ── Componente principale ─────────────────────────────────────────────────────
 
@@ -173,12 +233,13 @@ export default function Alternative() {
     'ETF come alternativa al fondo pensione complementare',
     'Replica i comparti del fondo pensione con due ETF a basso costo: iShares Core MSCI World (IE00B4L5Y983) e iShares Core Euro Govt Bond (IE00B4WXJJ64). Dati storici reali e scenari futuri.',
   )
+  const wide = useWide()
   const [selectedId, setSelectedId] = React.useState('bilanciato')
   const [contributoInput, setContributoInput] = React.useState('200')
   const [orizzonteInput, setOrizzonteInput] = React.useState('30')
 
   const profile = PROFILES.find(p => p.id === selectedId) ?? PROFILES[2]
-  const returns = blended(profile.equityPct, profile.bondsPct)
+  const returns = React.useMemo(() => blended(profile.equityPct, profile.bondsPct), [profile])
 
   const cagrValue   = geometricCAGR(returns)
   const meanReturn  = arithmeticMean(returns)
@@ -188,6 +249,8 @@ export default function Alternative() {
   const positiveYears = returns.filter(r => r > 0).length
 
   const annualBar = React.useMemo(() => YEARS.map((y, i) => ({ year: y, rendimento: returns[i] })), [returns])
+  const yMax = Math.ceil(Math.max(...returns.map(Math.abs)) * 10) / 10
+  const yTicks = Array.from({ length: Math.round(yMax * 20) + 1 }, (_, i) => Math.round((i * 0.1 - yMax) * 10) / 10)
 
   const contributo = parseEur(contributoInput) * 12  // mensile → annuale
   const orizzonte  = Math.max(1, Math.min(50, parseInt(orizzonteInput) || 30))
@@ -210,316 +273,263 @@ export default function Alternative() {
   }, [contributo, rPessimista, rMediano, rOttimista, orizzonte, startYear])
 
   const versatoTotale = contributo * orizzonte
+  const last = scenariData[scenariData.length - 1]
+  const pct = (r: number) => `${r >= 0 ? '+' : ''}${fmtPct1(r)}`
+
+  const scenari = [
+    { nome: 'Pessimista', nota: 'Media storica − 1 deviazione standard', r: rPessimista, capitale: last?.pessimista ?? 0, color: ROSSO, dashed: true },
+    { nome: 'Mediano', nota: `CAGR storico 2010–2024: ${fmtPct1(cagrValue)} annuo`, r: rMediano, capitale: last?.mediano ?? 0, color: INK, dashed: false },
+    { nome: 'Ottimista', nota: 'Media storica + 1 deviazione standard', r: rOttimista, capitale: last?.ottimista ?? 0, color: AZZURRO, dashed: true },
+  ]
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">E se facessi da solo con gli ETF?</h1>
-        <p className="mt-2 text-muted-foreground">
-          Un'alternativa al fondo pensione per chi vuole gestire autonomamente i propri investimenti.
-        </p>
-      </header>
-
-      {/* Intro */}
-      <div className="flex flex-col gap-4 mb-8 text-sm leading-relaxed">
-        <p>
-          Il fondo pensione ha vantaggi fiscali difficili da battere: deducibilità dei contributi,
-          tassazione agevolata al momento del riscatto, contributo del datore di lavoro. Se puoi
-          averlo, conviene quasi sempre.
-        </p>
-        <p>
-          Esistono però situazioni in cui il fondo pensione non è accessibile o non è la scelta
-          giusta: lavoratori autonomi senza contributo aziendale, chi vuole una maggiore liquidità,
-          chi preferisce non vincolare il capitale fino alla pensione. In questi casi, costruire un
-          portafoglio ETF con la stessa logica di allocazione dei comparti pensionistici è una
-          strategia solida.
-        </p>
-        <p>
-          L'idea è semplice: usare due soli ETF — uno azionario globale e uno obbligazionario
-          governativo — nelle stesse proporzioni dei comparti, e investire regolarmente tramite
-          un piano di accumulo (PAC).
-        </p>
-      </div>
-
-      <Alert className="mb-4">
-        <AlertDescription>
-          <p className="font-semibold mb-1">Questo non è un consiglio di investimento</p>
-          <p className="text-muted-foreground">
-            I rendimenti storici non garantiscono rendimenti futuri. I dati mostrati sono indicativi
-            e basati su indici di riferimento. Prima di investire, valuta la tua situazione personale.
+      <PageDialog
+        title="E se facessi da solo con gli ETF?"
+        lead="Un'alternativa al fondo pensione per chi vuole gestire autonomamente i propri investimenti."
+        aside={
+          <>
+            <h2 className="font-pixel text-2xl">Cosa vuoi vedere?</h2>
+            <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+          </>
+        }
+      >
+        <div className="mt-5 flex flex-col gap-3 text-lg leading-snug">
+          <p>
+            Il fondo pensione ha vantaggi fiscali difficili da battere: deducibilità dei contributi,
+            tassazione agevolata al momento del riscatto, contributo del datore di lavoro. Se puoi
+            averlo, conviene quasi sempre.
           </p>
-        </AlertDescription>
-      </Alert>
+          <p>
+            Esistono però situazioni in cui il fondo pensione non è accessibile o non è la scelta
+            giusta: lavoratori autonomi senza contributo aziendale, chi vuole una maggiore liquidità,
+            chi preferisce non vincolare il capitale fino alla pensione. In questi casi, costruire un
+            portafoglio ETF con la stessa logica di allocazione dei comparti pensionistici è una
+            strategia solida.
+          </p>
+          <p>
+            L'idea è semplice: usare due soli ETF — uno azionario globale e uno obbligazionario
+            governativo — nelle stesse proporzioni dei comparti, e investire regolarmente tramite
+            un piano di accumulo (PAC).
+          </p>
+        </div>
 
-      {/* Callout tassazione */}
-      <Alert className="mb-8">
-        <AlertDescription>
-          <p className="font-semibold mb-2">Gli ETF hanno una fiscalità completamente diversa</p>
-        <p className="text-muted-foreground mb-3">
+        <p className="mt-5 text-window-muted leading-relaxed">
+          <strong className="text-window-foreground">Questo non è un consiglio di investimento.</strong>{' '}
+          I rendimenti storici non garantiscono rendimenti futuri. I dati mostrati sono indicativi
+          e basati su indici di riferimento. Prima di investire, valuta la tua situazione personale.
+        </p>
+      </PageDialog>
+
+      {/* Fiscalità */}
+      <section aria-labelledby="fiscalita" className="mt-16">
+        <SectionTitle id="fiscalita">Fiscalità</SectionTitle>
+        <p className="mt-3 text-lg font-bold max-w-[65ch]">Gli ETF hanno una fiscalità completamente diversa</p>
+        <p className="mt-1 text-muted-foreground max-w-[65ch]">
           Investire in ETF non dà diritto ad alcuna delle agevolazioni fiscali previste per i fondi
           pensione o per il TFR. Prima di scegliere questa strada, è fondamentale conoscere le
           differenze.
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse">
+        <dl className="px-panel mt-5 px-4 py-4 flex flex-col gap-5 sm:hidden">
+          {FISCALITA.map(([aspetto, etf, fondo]) => (
+            <div key={aspetto} className="text-sm">
+              <dt className="font-bold">{aspetto}</dt>
+              <dd className="mt-1.5">
+                <span className="block font-bold text-muted-foreground">ETF (fai da te)</span>
+                <span className="block text-muted-foreground">{etf}</span>
+              </dd>
+              <dd className="mt-1.5">
+                <span className="block font-bold text-muted-foreground">Fondo pensione</span>
+                <span className="block text-muted-foreground">{fondo}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="px-panel mt-5 hidden sm:block">
+          <table className="w-full text-sm border-collapse">
             <thead>
-              <tr>
-                <th className="text-left py-1.5 pr-4 font-semibold text-foreground w-2/5">Aspetto fiscale</th>
-                <th className="text-left py-1.5 pr-4 font-semibold text-foreground">ETF (fai da te)</th>
-                <th className="text-left py-1.5 font-semibold text-foreground">Fondo pensione</th>
+              <tr className="text-left">
+                <th scope="col" className="px-3 py-2.5 font-bold w-1/4">Aspetto fiscale</th>
+                <th scope="col" className="px-3 py-2.5 font-bold">ETF (fai da te)</th>
+                <th scope="col" className="px-3 py-2.5 font-bold">Fondo pensione</th>
               </tr>
             </thead>
-            <tbody className="text-muted-foreground">
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">Deducibilità contributi</td>
-                <td className="py-1.5 pr-4">Nessuna — versamenti a carico tuo al 100%, senza sgravi IRPEF</td>
-                <td className="py-1.5">Deducibili fino a 5.300 € / anno dall'imponibile IRPEF</td>
-              </tr>
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">Tassazione rendimenti</td>
-                <td className="py-1.5 pr-4">26% su plusvalenze e dividendi (imposta sostitutiva)</td>
-                <td className="py-1.5">20% sui rendimenti maturati annualmente (imposta sostitutiva ridotta)</td>
-              </tr>
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">Tassazione in uscita</td>
-                <td className="py-1.5 pr-4">26% sulle plusvalenze al momento della vendita</td>
-                <td className="py-1.5">9–15% sul capitale accumulato, con aliquota che scende negli anni</td>
-              </tr>
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">TFR</td>
-                <td className="py-1.5 pr-4">Non applicabile — il TFR non può essere destinato a ETF</td>
-                <td className="py-1.5">Il TFR può essere destinato al fondo pensione con vantaggi fiscali</td>
-              </tr>
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">Contributo datore di lavoro</td>
-                <td className="py-1.5 pr-4">Non previsto — nessun apporto aggiuntivo del datore</td>
-                <td className="py-1.5">Il datore può versare una quota aggiuntiva, spesso obbligatoria</td>
-              </tr>
-              <tr className="border-t border-border">
-                <td className="py-1.5 pr-4 font-medium text-foreground">Liquidità</td>
-                <td className="py-1.5 pr-4">Piena — puoi vendere in qualsiasi momento</td>
-                <td className="py-1.5">Vincolata — riscatto anticipato consentito solo in casi specifici</td>
-              </tr>
+            <tbody>
+              {FISCALITA.map(([aspetto, etf, fondo]) => (
+                <tr key={aspetto} className="border-t border-border align-top">
+                  <th scope="row" className="px-3 py-2.5 text-left font-bold">{aspetto}</th>
+                  <td className="px-3 py-2.5 text-muted-foreground">{etf}</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">{fondo}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-        </AlertDescription>
-      </Alert>
-
-      <Separator className="mb-8" />
+      </section>
 
       {/* I due ETF */}
-      <section className="mb-10">
-        <h2 className="text-xl font-bold mb-1">I due mattoni</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      <section aria-labelledby="mattoni" className="mt-16">
+        <SectionTitle id="mattoni">I due mattoni</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Due ETF a basso costo quotati su Borsa Italiana, disponibili su tutti i principali broker.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* ETF azionario */}
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="bg-muted border-b border-border px-4 py-3 flex items-center justify-between">
-              <span className="font-bold text-sm">Azionario globale</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full border" style={{ color: '#d4351c', borderColor: '#d4351c' }}>
-                Rischio alto
-              </span>
-            </div>
-            <div className="px-4 py-4 flex flex-col gap-3 text-sm">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Nome</p>
-                <p className="font-semibold">iShares Core MSCI World UCITS ETF</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">ISIN</p>
-                <p className="font-mono">IE00B4L5Y983</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">TER</p>
-                  <p className="font-mono">0,20% / anno</p>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {ETFS.map(etf => (
+            <article key={etf.isin} className="px-panel px-4 py-4 sm:px-5">
+              <h3 className="text-lg font-bold leading-snug">{etf.titolo}</h3>
+              <p className="text-sm text-muted-foreground">{etf.rischio}</p>
+              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="col-span-2">
+                  <dt className="text-sm text-muted-foreground">Nome</dt>
+                  <dd className="font-bold">{etf.nome}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-sm text-muted-foreground">ISIN</dt>
+                  <dd>{etf.isin}</dd>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Struttura</p>
-                  <p>Accumulazione</p>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Replica</p>
-                <p>MSCI World — ~1.400 aziende in 23 paesi sviluppati</p>
-              </div>
-            </div>
-          </div>
-
-          {/* ETF obbligazionario */}
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="bg-muted border-b border-border px-4 py-3 flex items-center justify-between">
-              <span className="font-bold text-sm">Obbligazionario governativo</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full border" style={{ color: '#00703c', borderColor: '#00703c' }}>
-                Rischio basso
-              </span>
-            </div>
-            <div className="px-4 py-4 flex flex-col gap-3 text-sm">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Nome</p>
-                <p className="font-semibold">iShares Core € Govt Bond UCITS ETF</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">ISIN</p>
-                <p className="font-mono">IE00B4WXJJ64</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">TER</p>
-                  <p className="font-mono">0,07% / anno</p>
+                  <dt className="text-sm text-muted-foreground">TER</dt>
+                  <dd>{etf.ter}</dd>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Struttura</p>
-                  <p>Distribuzione</p>
+                  <dt className="text-sm text-muted-foreground">Struttura</dt>
+                  <dd>{etf.struttura}</dd>
                 </div>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Replica</p>
-                <p>Bloomberg Euro Aggregate Government — titoli di stato area euro</p>
-              </div>
-            </div>
-          </div>
+                <div className="col-span-2">
+                  <dt className="text-sm text-muted-foreground">Replica</dt>
+                  <dd>{etf.replica}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
         </div>
       </section>
 
-      <Separator className="mb-8" />
-
       {/* Selettore profilo */}
-      <section className="mb-8">
-        <h2 className="text-xl font-bold mb-1">Scegli il profilo di rischio</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      <section aria-labelledby="profilo" className="mt-16">
+        <SectionTitle id="profilo">Scegli il profilo di rischio</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Stesse allocazioni dei comparti di un fondo pensione, replicate con i due ETF.
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-          {PROFILES.map(p => (
-            <button
-              key={p.id}
-              onClick={() => setSelectedId(p.id)}
-              className={[
-                'rounded-lg border-2 px-3 py-2.5 text-sm font-semibold text-left transition-colors',
-                'focus-visible:ring-2 focus-visible:ring-ring',
-                selectedId === p.id
-                  ? 'border-foreground bg-foreground text-white'
-                  : 'border-border bg-white text-foreground hover:border-foreground',
-              ].join(' ')}
-            >
-              <span className="block">{p.label}</span>
-              <span className="block text-xs font-normal mt-0.5" style={{
-                color: selectedId === p.id ? 'hsl(var(--muted-foreground))' : p.rischioColor,
-              }}>
-                {p.rischioLabel}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Dettaglio profilo selezionato */}
-        <div className="rounded-lg border border-border overflow-hidden">
-          <div
-            className="border-b border-border px-4 py-3 flex items-center justify-between"
-            style={{ borderLeftWidth: 4, borderLeftColor: profile.rischioColor }}
-          >
-            <span className="font-bold">{profile.label}</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full border" style={{
-              color: profile.rischioColor,
-              borderColor: profile.rischioColor,
-            }}>
-              {profile.rischioLabel}
-            </span>
-          </div>
-          <div className="px-4 py-4 flex flex-col gap-4">
-            <p className="text-sm leading-relaxed">{profile.descrizione}</p>
-
-            {/* Allocazione */}
-            <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Allocazione</p>
-              <div className="flex gap-1 h-6 mb-2 rounded-md overflow-hidden">
-                <div
-                  className="flex items-center justify-center text-xs font-semibold text-white"
-                  style={{ width: `${profile.equityPct * 100}%`, backgroundColor: '#3b82f6' }}
-                  title="Azioni"
+        <div className="mt-5 grid gap-5 md:grid-cols-[15rem_1fr]">
+          <fieldset className="px-window m-0 px-2 py-2 sm:px-3 grid grid-cols-2 md:grid-cols-1 content-start">
+            <legend className="sr-only">Profilo di rischio</legend>
+            {PROFILES.map(p => {
+              const checked = selectedId === p.id
+              return (
+                <label
+                  key={p.id}
+                  className={cn(
+                    'group flex items-baseline gap-3 rounded-sm px-2 py-2.5 cursor-pointer',
+                    'has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-gold',
+                    checked ? 'text-gold' : 'text-window-foreground',
+                  )}
                 >
-                  {(profile.equityPct * 100).toFixed(0)}%
-                </div>
-                <div
-                  className="flex items-center justify-center text-xs font-semibold text-foreground"
-                  style={{ width: `${profile.bondsPct * 100}%`, backgroundColor: '#fcd34d' }}
-                  title="Obbligazioni"
-                >
-                  {(profile.bondsPct * 100).toFixed(0)}%
-                </div>
+                  <input
+                    type="radio"
+                    name="profilo"
+                    value={p.id}
+                    checked={checked}
+                    onChange={() => setSelectedId(p.id)}
+                    className="sr-only"
+                  />
+                  <PixelCursor
+                    className={cn(
+                      'self-center transition-opacity duration-100',
+                      checked ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                    )}
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-bold text-lg leading-snug">{p.label}</span>
+                    <span className="text-sm text-window-muted">{p.rischioLabel}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </fieldset>
+
+          <div className="px-panel px-4 py-4 sm:px-6 sm:py-5" aria-live="polite">
+            <h3 className="text-xl font-bold">{profile.label}</h3>
+            <p className="mt-1 max-w-[65ch]">{profile.descrizione}</p>
+
+            <h4 className="mt-5 text-sm text-muted-foreground">Allocazione</h4>
+            <div className="px-field mt-1.5 flex h-10">
+              <div
+                className="flex items-center justify-center text-sm font-bold text-primary-foreground"
+                style={{ width: `${profile.equityPct * 100}%`, backgroundColor: AZZURRO }}
+              >
+                {(profile.equityPct * 100).toFixed(0)}%
               </div>
-              <div className="flex gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#3b82f6' }} />
-                  IE00B4L5Y983 — azionario
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#fcd34d' }} />
-                  IE00B4WXJJ64 — obbligazionario
-                </span>
+              <div
+                className="flex items-center justify-center text-sm font-bold text-foreground"
+                style={{ width: `${profile.bondsPct * 100}%`, backgroundColor: BORDO }}
+              >
+                {(profile.bondsPct * 100).toFixed(0)}%
               </div>
             </div>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-3" style={{ backgroundColor: AZZURRO }} />
+                IE00B4L5Y983 — azionario
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-3" style={{ backgroundColor: BORDO }} />
+                IE00B4WXJJ64 — obbligazionario
+              </li>
+            </ul>
 
-            {/* Stats storiche */}
-            <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Statistiche storiche 2010–2024</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                <div className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-xs text-muted-foreground mb-0.5">CAGR storico</p>
-                  <p className="font-mono font-bold text-lg">{(cagrValue * 100).toFixed(1)}%</p>
-                </div>
-                <div className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-xs text-muted-foreground mb-0.5">Miglior anno</p>
-                  <p className="font-mono font-bold text-lg text-primary">+{(bestYear * 100).toFixed(1)}%</p>
-                </div>
-                <div className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-xs text-muted-foreground mb-0.5">Peggior anno</p>
-                  <p className="font-mono font-bold text-lg text-error">{(worstYear * 100).toFixed(1)}%</p>
-                </div>
-                <div className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-xs text-muted-foreground mb-0.5">Anni positivi</p>
-                  <p className="font-mono font-bold text-lg">{positiveYears}/{YEARS.length}</p>
-                </div>
+            <h4 className="mt-5 text-sm text-muted-foreground">Statistiche storiche 2010–2024</h4>
+            <dl className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3">
+              <div>
+                <dt className="text-sm">CAGR storico</dt>
+                <dd className="text-xl font-bold">{fmtPct1(cagrValue)}</dd>
               </div>
-            </div>
+              <div>
+                <dt className="text-sm">Miglior anno</dt>
+                <dd className="text-xl font-bold">+{fmtPct1(bestYear)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm">Peggior anno</dt>
+                <dd className="text-xl font-bold text-destructive">{fmtPct1(worstYear)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm">Anni positivi</dt>
+                <dd className="text-xl font-bold">{positiveYears}/{YEARS.length}</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
 
       {/* Grafico rendimenti annuali */}
-      <section className="mb-10">
-        <h2 className="text-xl font-bold mb-1">Rendimenti anno per anno</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      <section aria-labelledby="anno-per-anno" className="mt-16">
+        <SectionTitle id="anno-per-anno">Rendimenti anno per anno</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Rendimento annuale del portafoglio blended per il profilo selezionato, 2010–2024.
         </p>
 
-        <div className="rounded-lg border border-border p-4">
-          <ResponsiveContainer width="100%" height={240} aria-label="Grafico rendimenti annuali">
+        <div className="px-panel mt-5 px-2 py-4 sm:px-4">
+          <ResponsiveContainer width="100%" height={260} aria-label="Grafico rendimenti annuali">
             <BarChart data={annualBar} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e8e8e8" vertical={false} />
-              <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <CartesianGrid stroke={NEBBIA} vertical={false} />
+              <XAxis dataKey="year" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={wide ? 'preserveEnd' : 4} />
               <YAxis
                 tickFormatter={v => `${(v * 100).toFixed(0)}%`}
-                tick={{ fontSize: 11 }}
+                domain={[-yMax, yMax]}
+                ticks={yTicks}
+                tick={AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
-                width={40}
+                width={44}
               />
-              <ReferenceLine y={0} stroke="#0b0c0c" strokeWidth={1} />
-              <Tooltip content={<RendimentiTooltip />} />
-              <Bar dataKey="rendimento" radius={0} maxBarSize={32}>
+              <ReferenceLine y={0} stroke={INK} strokeWidth={2} />
+              <Tooltip content={<RendimentiTooltip />} cursor={{ fill: NEBBIA, fillOpacity: 0.5 }} />
+              <Bar dataKey="rendimento" radius={0} maxBarSize={32} isAnimationActive={false}>
                 {annualBar.map((entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={entry.rendimento >= 0 ? '#00703c' : '#d4351c'}
-                  />
+                  <Cell key={`cell-${index}`} fill={entry.rendimento >= 0 ? AZZURRO : ROSSO} />
                 ))}
               </Bar>
             </BarChart>
@@ -527,20 +537,17 @@ export default function Alternative() {
         </div>
       </section>
 
-      <Separator className="mb-8" />
-
       {/* Simulatore scenari */}
-      <section className="mb-10">
-        <h2 className="text-xl font-bold mb-1">Scenari futuri</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      <section aria-labelledby="scenari" className="mt-16">
+        <SectionTitle id="scenari">Scenari futuri</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Proiezione del capitale accumulato con un PAC mensile, basata su tre scenari di rendimento
           derivati dalla volatilità storica del profilo selezionato.
         </p>
 
-        {/* Inputs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
           <div>
-            <label htmlFor="alt-contributo" className="block text-sm font-semibold mb-1">
+            <label htmlFor="alt-contributo" className="block font-bold mb-1.5">
               Versamento mensile (€)
             </label>
             <Input
@@ -552,302 +559,257 @@ export default function Alternative() {
             />
           </div>
           <div>
-            <label htmlFor="alt-orizzonte" className="block text-sm font-semibold mb-1">
+            <label htmlFor="alt-orizzonte" className="block font-bold mb-1.5">
               Orizzonte temporale (anni)
             </label>
             <Input
               id="alt-orizzonte"
               value={orizzonteInput}
               onChange={e => setOrizzonteInput(e.target.value)}
-              inputMode="decimal"
+              inputMode="numeric"
               placeholder="30"
+              aria-describedby="alt-orizzonte-hint"
             />
+            <p id="alt-orizzonte-hint" className="mt-1 text-sm text-muted-foreground">Da 1 a 50 anni</p>
           </div>
         </div>
 
-        {/* Tabella scenari */}
-        <div className="mb-6">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
-            Ipotesi di rendimento per scenario
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm rounded-lg border border-border overflow-hidden">
+        <div className="px-panel mt-6 px-2 py-3 sm:px-4 sm:py-4">
+          <p className="px-1 pb-1 text-sm text-muted-foreground sm:hidden">Ipotesi di rendimento per scenario</p>
+          <ul className="flex flex-col gap-5 pt-2 sm:hidden">
+            {scenari.map(sc => (
+              <li key={sc.nome} className="px-1 text-sm">
+                <p className="flex items-center gap-2 font-bold">
+                  <LineSwatch color={sc.color} dashed={sc.dashed} />
+                  {sc.nome}
+                </p>
+                <p className="pl-8 text-muted-foreground">{sc.nota}</p>
+                <dl className="mt-2 pl-8 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5">
+                  <dt className="text-muted-foreground">Rendimento annuo ipotetico</dt>
+                  <dd className="text-right">{pct(sc.r)}</dd>
+                  <dt className="text-muted-foreground">Capitale dopo {orizzonte} anni</dt>
+                  <dd className="text-right text-base font-bold">{fmtEurRound.format(sc.capitale)}</dd>
+                  <dt className="text-muted-foreground">Di cui versato</dt>
+                  <dd className="text-right text-muted-foreground">{fmtEurRound.format(versatoTotale)}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-sm border-collapse">
+              <caption className="px-3 pb-2 text-left text-muted-foreground">
+                Ipotesi di rendimento per scenario
+              </caption>
               <thead>
-                <tr className="bg-muted border-b border-border">
-                  <th className="px-4 py-2.5 text-left font-semibold">Scenario</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Rendimento annuo ipotetico</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Capitale dopo {orizzonte} anni</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Di cui versato</th>
+                <tr>
+                  <th scope="col" className="px-3 py-2 text-left font-bold">Scenario</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Rendimento annuo ipotetico</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Capitale dopo {orizzonte} anni</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Di cui versato</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2.5">
-                    <span className="font-semibold text-error">Pessimista</span>
-                    <span className="text-xs text-muted-foreground block">Media storica − 1 deviazione standard</span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono">
-                    {rPessimista >= 0 ? '+' : ''}{(rPessimista * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold">
-                    {fmtEurRound.format(scenariData[scenariData.length - 1]?.pessimista ?? 0)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-muted-foreground">
-                    {fmtEurRound.format(versatoTotale)}
-                  </td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2.5">
-                    <span className="font-semibold">Mediano</span>
-                    <span className="text-xs text-muted-foreground block">CAGR storico 2010–2024: {(cagrValue * 100).toFixed(1)}% annuo</span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono">
-                    +{(rMediano * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold">
-                    {fmtEurRound.format(scenariData[scenariData.length - 1]?.mediano ?? 0)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-muted-foreground">
-                    {fmtEurRound.format(versatoTotale)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5">
-                    <span className="font-semibold text-primary">Ottimista</span>
-                    <span className="text-xs text-muted-foreground block">Media storica + 1 deviazione standard</span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono">
-                    +{(rOttimista * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold text-primary">
-                    {fmtEurRound.format(scenariData[scenariData.length - 1]?.ottimista ?? 0)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-muted-foreground">
-                    {fmtEurRound.format(versatoTotale)}
-                  </td>
-                </tr>
+                {scenari.map(sc => (
+                  <tr key={sc.nome} className="border-t border-border">
+                    <th scope="row" className="px-3 py-2.5 text-left font-normal">
+                      <span className="flex items-center gap-2 font-bold">
+                        <LineSwatch color={sc.color} dashed={sc.dashed} />
+                        {sc.nome}
+                      </span>
+                      <span className="block text-muted-foreground pl-8">{sc.nota}</span>
+                    </th>
+                    <td className="px-3 py-2.5 text-right">{pct(sc.r)}</td>
+                    <td className="px-3 py-2.5 text-right text-base font-bold">{fmtEurRound.format(sc.capitale)}</td>
+                    <td className="px-3 py-2.5 text-right text-muted-foreground">{fmtEurRound.format(versatoTotale)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        </div>
 
-        {/* Grafico scenari */}
-        <div className="rounded-lg border border-border p-4">
-          <ResponsiveContainer width="100%" height={280} aria-label="Grafico scenari di crescita">
-            <LineChart data={scenariData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e8e8e8" vertical={false} />
-              <XAxis dataKey="year" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-              <YAxis
-                tickFormatter={tickY}
-                tick={{ fontSize: 11 }}
-                tickLine={false}
-                axisLine={false}
-                width={52}
-              />
-              <Tooltip content={<ScenariTooltip />} />
-              <Line
-                type="monotone"
-                dataKey="pessimista"
-                name="Pessimista"
-                stroke="#d4351c"
-                strokeWidth={2}
-                dot={false}
-                strokeDasharray="4 2"
-              />
-              <Line
-                type="monotone"
-                dataKey="mediano"
-                name="Mediano"
-                stroke="#0b0c0c"
-                strokeWidth={2.5}
-                dot={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="ottimista"
-                name="Ottimista"
-                stroke="#00703c"
-                strokeWidth={2}
-                dot={false}
-                strokeDasharray="4 2"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-          <div className="flex gap-6 mt-3 text-xs text-muted-foreground justify-center">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-6 h-0.5" style={{ backgroundColor: '#d4351c' }} />
-              Pessimista
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-6 h-0.5" style={{ backgroundColor: '#0b0c0c' }} />
-              Mediano
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-6 h-0.5" style={{ backgroundColor: '#00703c' }} />
-              Ottimista
-            </span>
+          <div className="mt-4">
+            <ResponsiveContainer width="100%" height={280} aria-label="Grafico scenari di crescita">
+              <LineChart data={scenariData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke={NEBBIA} vertical={false} />
+                <XAxis dataKey="year" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={wide ? 'preserveEnd' : 4} />
+                <YAxis tickFormatter={tickY} tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} />
+                <Tooltip content={<ScenariTooltip />} cursor={{ stroke: BORDO }} />
+                {scenari.map(sc => (
+                  <Line
+                    key={sc.nome}
+                    type="monotone"
+                    dataKey={sc.nome.toLowerCase()}
+                    name={sc.nome}
+                    stroke={sc.color}
+                    strokeWidth={sc.dashed ? 2 : 3}
+                    strokeDasharray={sc.dashed ? '4 2' : undefined}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
-      </section>
 
-      <Separator className="mb-8" />
-
-      {/* Note finali */}
-      <section className="mb-4 text-sm leading-relaxed flex flex-col gap-3 text-muted-foreground">
-        <p>
-          <strong className="text-foreground">Fonti dati:</strong> I rendimenti annuali sono
-          calcolati sul NAV rettificato (adjusted close) degli ETF quotati su Euronext Amsterdam —
-          ticker IWDA.AS (IE00B4L5Y983) e IEAG.AS (IE00B4WXJJ64) — tramite Yahoo Finance.
-          I dati coprono il periodo 2010–2024, dall'anno successivo alla quotazione di entrambi
-          gli ETF (settembre–novembre 2009).
-        </p>
-        <p>
-          <strong className="text-foreground">Limiti del modello:</strong> Gli scenari futuri assumono
-          un rendimento annuale costante e non tengono conto dell'impatto della tassazione del 26%
-          sui rendimenti, dei costi di transazione, dello spread denaro-lettera, della fiscalità
-          sui dividendi distribuiti e del rischio di sequenza dei rendimenti (sequence of returns risk).
-          Il capitale finale reale sarà inferiore a quello mostrato.
-        </p>
-      </section>
-
-      <Separator className="mb-8" />
-
-      {/* Sezione bonus: BTP */}
-      <section className="mb-4">
-        <div className="flex items-center gap-3 mb-1">
-          <h2 className="text-xl font-bold">Bonus: i BTP</h2>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full border border-primary text-primary">
-            Interesse semplice
-          </span>
+        <div className="mt-6 flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground max-w-[75ch]">
+          <p>
+            <strong className="text-foreground">Fonti dati:</strong> I rendimenti annuali sono
+            calcolati sul NAV rettificato (adjusted close) degli ETF quotati su Euronext Amsterdam —
+            ticker IWDA.AS (IE00B4L5Y983) e IEAG.AS (IE00B4WXJJ64) — tramite Yahoo Finance.
+            I dati coprono il periodo 2010–2024, dall'anno successivo alla quotazione di entrambi
+            gli ETF (settembre–novembre 2009).
+          </p>
+          <p>
+            <strong className="text-foreground">Limiti del modello:</strong> Gli scenari futuri assumono
+            un rendimento annuale costante e non tengono conto dell'impatto della tassazione del 26%
+            sui rendimenti, dei costi di transazione, dello spread denaro-lettera, della fiscalità
+            sui dividendi distribuiti e del rischio di sequenza dei rendimenti (sequence of returns risk).
+            Il capitale finale reale sarà inferiore a quello mostrato.
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground mb-6">
+      </section>
+
+      {/* Bonus: BTP */}
+      <section aria-labelledby="btp" className="mt-16">
+        <SectionTitle id="btp">Bonus: i BTP</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Un'alternativa ancora più semplice, con caratteristiche fondamentalmente diverse rispetto
           agli ETF e al fondo pensione.
         </p>
 
-        <div className="flex flex-col gap-5 text-sm leading-relaxed">
+        <div className="mt-5 flex flex-col gap-4 max-w-[65ch] leading-relaxed">
           <p>
             I <strong>BTP (Buoni del Tesoro Poliennali)</strong> sono titoli di stato emessi dal
             Ministero dell'Economia e delle Finanze. Chi li acquista presta denaro allo Stato
             italiano e riceve in cambio una <strong>cedola fissa semestrale</strong> per tutta la
             durata del titolo, più il rimborso del capitale a scadenza.
           </p>
-
           <p>
             Funzionano a <strong>interesse semplice</strong>: ogni semestre ricevi la stessa cedola
             calcolata sul capitale nominale iniziale. Quella cedola viene accreditata sul conto
             corrente — non si accumula, non si reinveste automaticamente, non genera rendimento
             su sé stessa.
           </p>
+        </div>
 
-          {/* Callout differenza interesse semplice vs composto */}
-          <div className="border-l-4 border-foreground pl-4 py-1">
-            <p className="font-semibold mb-2">La differenza con l'interesse composto</p>
-            <p className="text-muted-foreground mb-3">
-              Con l'interesse semplice il capitale base non cresce mai: dopo 20 anni hai guadagnato
-              esattamente 20 volte la cedola annuale. Con l'interesse composto ogni rendimento
-              si aggiunge al capitale e genera a sua volta ulteriore rendimento — l'effetto
-              valanga che fa la differenza sul lungo periodo.
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-1.5 pr-6 font-semibold">Scenario</th>
-                    <th className="text-right py-1.5 pr-6 font-semibold">Dopo 10 anni</th>
-                    <th className="text-right py-1.5 pr-6 font-semibold">Dopo 20 anni</th>
-                    <th className="text-right py-1.5 font-semibold">Dopo 30 anni</th>
-                  </tr>
-                </thead>
-                <tbody className="text-muted-foreground">
-                  <tr className="border-b border-border">
-                    <td className="py-1.5 pr-6">
-                      <span className="font-medium text-foreground">BTP</span>
-                      <span className="block text-[10px]">10.000 € × 4% cedola semplice</span>
-                    </td>
-                    <td className="py-1.5 pr-6 text-right font-mono">14.000 €</td>
-                    <td className="py-1.5 pr-6 text-right font-mono">18.000 €</td>
-                    <td className="py-1.5 text-right font-mono">22.000 €</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1.5 pr-6">
-                      <span className="font-medium text-foreground">ETF / fondo pensione</span>
-                      <span className="block text-[10px]">10.000 € × 4% composto</span>
-                    </td>
-                    <td className="py-1.5 pr-6 text-right font-mono text-primary">14.802 €</td>
-                    <td className="py-1.5 pr-6 text-right font-mono text-primary">21.911 €</td>
-                    <td className="py-1.5 text-right font-mono text-primary">32.434 €</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p className="text-muted-foreground mt-2 text-xs">
-              Stesso tasso del 4%, ma dopo 30 anni la differenza è di oltre 10.000 € su un capitale
-              iniziale di 10.000 €. Il divario cresce con il tempo e con il tasso di rendimento.
-            </p>
+        <div className="px-panel mt-6 px-4 py-4 sm:px-6 sm:py-5">
+          <h3 className="text-lg font-bold">La differenza con l'interesse composto</h3>
+          <p className="mt-1 text-muted-foreground max-w-[65ch]">
+            Con l'interesse semplice il capitale base non cresce mai: dopo 20 anni hai guadagnato
+            esattamente 20 volte la cedola annuale. Con l'interesse composto ogni rendimento
+            si aggiunge al capitale e genera a sua volta ulteriore rendimento — l'effetto
+            valanga che fa la differenza sul lungo periodo.
+          </p>
+          <ul className="mt-4 flex flex-col gap-5 text-sm sm:hidden">
+            {[
+              { nome: 'BTP', nota: '10.000 € × 4% cedola semplice', valori: ['14.000 €', '18.000 €', '22.000 €'], enfasi: false },
+              { nome: 'ETF / fondo pensione', nota: '10.000 € × 4% composto', valori: ['14.802 €', '21.911 €', '32.434 €'], enfasi: true },
+            ].map(r => (
+              <li key={r.nome}>
+                <p className="font-bold">{r.nome}</p>
+                <p className="text-muted-foreground">{r.nota}</p>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5">
+                  {r.valori.map((v, i) => (
+                    <React.Fragment key={i}>
+                      <dt className="text-muted-foreground">Dopo {(i + 1) * 10} anni</dt>
+                      <dd className={cn('text-right', r.enfasi && 'font-bold text-primary')}>{v}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 hidden sm:block">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr>
+                  <th scope="col" className="py-2 pr-4 text-left font-bold">Scenario</th>
+                  <th scope="col" className="py-2 px-4 text-right font-bold">Dopo 10 anni</th>
+                  <th scope="col" className="py-2 px-4 text-right font-bold">Dopo 20 anni</th>
+                  <th scope="col" className="py-2 pl-4 text-right font-bold">Dopo 30 anni</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-border">
+                  <th scope="row" className="py-2.5 pr-4 text-left font-normal">
+                    <span className="block font-bold">BTP</span>
+                    <span className="block text-muted-foreground">10.000 € × 4% cedola semplice</span>
+                  </th>
+                  <td className="py-2.5 px-4 text-right">14.000 €</td>
+                  <td className="py-2.5 px-4 text-right">18.000 €</td>
+                  <td className="py-2.5 pl-4 text-right">22.000 €</td>
+                </tr>
+                <tr className="border-t border-border">
+                  <th scope="row" className="py-2.5 pr-4 text-left font-normal">
+                    <span className="block font-bold">ETF / fondo pensione</span>
+                    <span className="block text-muted-foreground">10.000 € × 4% composto</span>
+                  </th>
+                  <td className="py-2.5 px-4 text-right font-bold text-primary">14.802 €</td>
+                  <td className="py-2.5 px-4 text-right font-bold text-primary">21.911 €</td>
+                  <td className="py-2.5 pl-4 text-right font-bold text-primary">32.434 €</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
+            Stesso tasso del 4%, ma dopo 30 anni la differenza è di oltre 10.000 € su un capitale
+            iniziale di 10.000 €. Il divario cresce con il tempo e con il tasso di rendimento.
+          </p>
+        </div>
 
-          {/* Vantaggi BTP */}
+        <div className="mt-8 grid gap-8 md:grid-cols-2 leading-relaxed">
           <div>
-            <p className="font-semibold mb-2">Quando i BTP hanno senso</p>
-            <ul className="list-disc pl-5 flex flex-col gap-2 text-muted-foreground">
-              <li>
-                <strong className="text-foreground">Obiettivo a scadenza fissa.</strong>{' '}
+            <h3 className="text-lg font-bold mb-3">Quando i BTP hanno senso</h3>
+            <PixelList>
+              <PixelItem title="Obiettivo a scadenza fissa.">
                 Se sai già quando ti servirà il denaro — pensionamento tra 10 anni, acquisto
                 casa tra 5 — un BTP con quella scadenza ti garantisce il capitale nominale
                 indipendentemente dall'andamento dei mercati.
-              </li>
-              <li>
-                <strong className="text-foreground">Rendita periodica.</strong>{' '}
+              </PixelItem>
+              <PixelItem title="Rendita periodica.">
                 Le cedole semestrali sono ideali per chi vuole un flusso di cassa prevedibile
                 — ad esempio per integrare la pensione senza dover vendere asset.
-              </li>
-              <li>
-                <strong className="text-foreground">Tassazione agevolata.</strong>{' '}
-                I redditi da BTP sono tassati al <strong>12,5%</strong> anziché al 26%
+              </PixelItem>
+              <PixelItem title="Tassazione agevolata.">
+                I redditi da BTP sono tassati al <strong className="text-foreground">12,5%</strong> anziché al 26%
                 applicato agli ETF e ai fondi comuni. Un vantaggio fiscale concreto
                 rispetto all'investimento azionario.
-              </li>
-              <li>
-                <strong className="text-foreground">Rischio di credito sovrano.</strong>{' '}
+              </PixelItem>
+              <PixelItem title="Rischio di credito sovrano.">
                 Il rischio principale è l'insolvenza dello Stato italiano, non la volatilità
                 di mercato. Per molti investitori è un profilo di rischio psicologicamente
                 più gestibile.
-              </li>
-            </ul>
+              </PixelItem>
+            </PixelList>
           </div>
-
-          {/* Limiti BTP */}
           <div>
-            <p className="font-semibold mb-2">I limiti da tenere a mente</p>
-            <ul className="list-disc pl-5 flex flex-col gap-2 text-muted-foreground">
-              <li>
-                <strong className="text-foreground">Nessun effetto composto automatico.</strong>{' '}
+            <h3 className="text-lg font-bold mb-3">I limiti da tenere a mente</h3>
+            <PixelList>
+              <PixelItem title="Nessun effetto composto automatico.">
                 Le cedole vanno reinvestite manualmente per sfruttare la capitalizzazione.
                 Se rimangono sul conto corrente perdono potere d'acquisto per effetto dell'inflazione.
-              </li>
-              <li>
-                <strong className="text-foreground">Rischio di tasso.</strong>{' '}
+              </PixelItem>
+              <PixelItem title="Rischio di tasso.">
                 Se i tassi di mercato salgono dopo l'acquisto, il prezzo del BTP scende.
                 Chi vende prima della scadenza può realizzare una minusvalenza.
-              </li>
-              <li>
-                <strong className="text-foreground">Non è uno strumento di accumulo.</strong>{' '}
+              </PixelItem>
+              <PixelItem title="Non è uno strumento di accumulo.">
                 A differenza di un ETF ad accumulazione o di un fondo pensione, un BTP
                 non è progettato per far crescere il capitale nel tempo: è uno strumento
                 di prestito con restituzione del nominale a scadenza.
-              </li>
-            </ul>
+              </PixelItem>
+            </PixelList>
           </div>
-
-          <p className="text-muted-foreground">
-            In sintesi: i BTP e gli ETF non sono in competizione — rispondono a esigenze diverse.
-            I BTP sono adatti a proteggere il capitale e ottenere un flusso cedolare certo su un
-            orizzonte definito. Gli ETF sono adatti ad accumulare capitale nel lungo periodo
-            sfruttando l'interesse composto. Un portafoglio ben strutturato può includere entrambi,
-            ma con ruoli distinti.
-          </p>
         </div>
+
+        <p className="mt-8 max-w-[65ch] leading-relaxed">
+          In sintesi: i BTP e gli ETF non sono in competizione — rispondono a esigenze diverse.
+          I BTP sono adatti a proteggere il capitale e ottenere un flusso cedolare certo su un
+          orizzonte definito. Gli ETF sono adatti ad accumulare capitale nel lungo periodo
+          sfruttando l'interesse composto. Un portafoglio ben strutturato può includere entrambi,
+          ma con ruoli distinti.
+        </p>
       </section>
 
     </div>

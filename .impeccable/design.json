@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T20:00:00+00:00",
+  "title": "Design System: Gennaro",
+  "extensions": {
+    "colorMeta": {
+      "cielo": {
+        "role": "neutral",
+        "displayName": "Cielo",
+        "canonical": "#e8eff7",
+        "tonalRamp": [
+          "#1a2533",
+          "#2a425d",
+          "#375e8a",
+          "#417aba",
+          "#6f98c7",
+          "#9cb6d3",
+          "#c7d4e3",
+          "#eff2f6"
+        ]
+      },
+      "inchiostro-notte": {
+        "role": "neutral",
+        "displayName": "Inchiostro notte",
+        "canonical": "#101820",
+        "tonalRamp": [
+          "#1e262f",
+          "#324355",
+          "#44617d",
+          "#547ea7",
+          "#7d9bb9",
+          "#a5b8cb",
+          "#cbd5df",
+          "#f0f2f5"
+        ]
+      },
+      "carta": {
+        "role": "neutral",
+        "displayName": "Carta",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "nebbia": {
+        "role": "neutral",
+        "displayName": "Nebbia",
+        "canonical": "#d6e1ed",
+        "tonalRamp": [
+          "#1c2630",
+          "#2f4258",
+          "#3f5f82",
+          "#4d7cae",
+          "#7899be",
+          "#a2b7ce",
+          "#cad5e1",
+          "#eff2f5"
+        ]
+      },
+      "ardesia": {
+        "role": "neutral",
+        "displayName": "Ardesia",
+        "canonical": "#45556a",
+        "tonalRamp": [
+          "#21262c",
+          "#38424f",
+          "#4e5e73",
+          "#637a98",
+          "#8898ae",
+          "#acb6c4",
+          "#cfd4db",
+          "#f1f2f4"
+        ]
+      },
+      "bordo-grigio-azzurro": {
+        "role": "neutral",
+        "displayName": "Bordo grigio-azzurro",
+        "canonical": "#9fb2c7",
+        "tonalRamp": [
+          "#1f262d",
+          "#354351",
+          "#4a5f77",
+          "#5d7c9f",
+          "#839ab3",
+          "#a9b7c7",
+          "#cdd5dd",
+          "#f0f2f4"
+        ]
+      },
+      "campo-input": {
+        "role": "neutral",
+        "displayName": "Campo input",
+        "canonical": "#4e6077",
+        "tonalRamp": [
+          "#21262c",
+          "#38424e",
+          "#4f5e72",
+          "#647b98",
+          "#8899ae",
+          "#acb7c4",
+          "#cfd4db",
+          "#f1f2f4"
+        ]
+      },
+      "azzurro": {
+        "role": "primary",
+        "displayName": "Azzurro",
+        "canonical": "#1d5aa6",
+        "tonalRamp": [
+          "#142439",
+          "#1e3f69",
+          "#245a9d",
+          "#2674d5",
+          "#5b94da",
+          "#90b4e0",
+          "#c1d3ea",
+          "#edf2f8"
+        ]
+      },
+      "rosso-errore": {
+        "role": "error",
+        "displayName": "Rosso errore e perdita",
+        "canonical": "#c0392b",
+        "tonalRamp": [
+          "#371916",
+          "#652822",
+          "#97342a",
+          "#cd3d2f",
+          "#d46c61",
+          "#dc9b94",
+          "#e8c6c3",
+          "#f7eeed"
+        ]
+      },
+      "finestra": {
+        "role": "neutral",
+        "displayName": "Finestra",
+        "canonical": "#101820",
+        "tonalRamp": [
+          "#1e262f",
+          "#324355",
+          "#44617d",
+          "#547ea7",
+          "#7d9bb9",
+          "#a5b8cb",
+          "#cbd5df",
+          "#f0f2f5"
+        ]
+      },
+      "finestra-testo": {
+        "role": "neutral",
+        "displayName": "Testo finestra",
+        "canonical": "#f4f4f4",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "finestra-attenuato": {
+        "role": "neutral",
+        "displayName": "Finestra attenuato",
+        "canonical": "#a9b8ca",
+        "tonalRamp": [
+          "#20262c",
+          "#374250",
+          "#4c5f75",
+          "#607b9b",
+          "#8599b0",
+          "#aab7c5",
+          "#ced4dc",
+          "#f0f2f4"
+        ]
+      },
+      "oro": {
+        "role": "secondary",
+        "displayName": "Oro cursore",
+        "canonical": "#f7c548",
+        "tonalRamp": [
+          "#3e310e",
+          "#745813",
+          "#af8212",
+          "#f0af0b",
+          "#eebe48",
+          "#ecce84",
+          "#f0e1ba",
+          "#f9f5eb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Il saluto di Gennaro o il titolo-domanda della finestra di apertura delle pagine strumento, uno per pagina (24px sotto 640px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Nome nell'intestazione, titolo dell'avviso, titoli di sezione sul cielo nelle pagine strumento (componente condiviso SectionTitle, àncora del menu ▶); domanda del menu in Silkscreen 400. Il numero dei passi della guida in Silkscreen 400 24px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Targhetta del nome, didascalia del ritratto, testo del tasto principale."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Promesse e domande-risposta nella finestra (18px su mobile)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Testo corrente, cifre tabulari, massimo 60ch nella finestra e 65ch sul cielo; percentuali, tassi e anni in forma italiana con fmtDec (virgola, segno −; un decimale, due per tassi di crescita e TER); sottotitoli di sezione, di pagina di lettura e titoli dei passi in Atkinson 700 20px; avvertenze e note in ardesia con frase chiave in grassetto."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Valore chiave di una statistica, valore calcolato di sola lettura (<output>) tra i campi e valore dell'ultima riga delle righe risultato."
+      },
+      "result": {
+        "displayName": "Result",
+        "purpose": "Il risultato principale di un pannello di risultato (probabilità di successo, vantaggio netto, capitale perso, rata mensile, tasso di crescita medio annuo); con segno: azzurro se positivo, rosso-errore se negativo; senza verso (rata, tasso senza +, TER): inchiostro-notte, rosso-errore solo sotto zero; un importo perso è rosso-errore senza segno."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nome dello strumento, sottotitolo del marchio, piè di pagina, celle di tabella, tooltip dei grafici, suggerimenti dei campi, voci della legenda a campioni."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "caret-blink",
+        "value": "1s steps(1, end) 0.3s 3 both",
+        "purpose": "Caret oro dopo il saluto: tre lampeggi poi si spegne; nascosto con prefers-reduced-motion."
+      },
+      {
+        "name": "cursor-fade",
+        "value": "opacity 100ms",
+        "purpose": "Comparsa del cursore ▶ sulla risposta o sul profilo attivo. Nessun'altra animazione: grafici statici."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva d'uscita disponibile nei token."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Gold Key (Primary Button)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "L'unico bottone del mondo: azione principale (avviso iniziale, Accetta cookie). Focus: l'anello di base del sito (3px azzurro, 2px di distanza), nessun anello proprio.",
+      "html": "<button class=\"ds-key\">Ho preso visione</button>",
+      "css": ".ds-key { border: 6px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='1' y='0' width='3' height='1'/%3E%3Crect x='1' y='4' width='3' height='1'/%3E%3Crect x='0' y='1' width='1' height='3'/%3E%3Crect x='4' y='1' width='1' height='3'/%3E%3C/g%3E%3Cg fill='%23f7c548'%3E%3Crect x='1' y='1' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E\") 2 fill / 6px / 0 stretch; background: none; color: #101820; font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; font-size: 16px; height: 36px; padding: 0 10px; cursor: pointer; transition: filter 0.15s; } .ds-key:hover { filter: brightness(0.95); } .ds-key:active { transform: translateY(1px); } .ds-key:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; }"
+    },
+    {
+      "name": "Dialog Window",
+      "kind": "card",
+      "refersTo": "dialog-window",
+      "description": "Finestra blu notte con cornice a pixel bianca e angoli a gradino: saluto, promesse, risposte.",
+      "html": "<div class=\"ds-window\"><h1 class=\"ds-greet\">Ciao, sono Gennaro.<span class=\"ds-caret\"></span></h1><p class=\"ds-sub\">Ti aiuto a capire quanto rende davvero il tuo fondo pensione.</p></div>",
+      "css": ".ds-window { border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3Crect x='2' y='2' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%23f4f4f4'%3E%3Crect x='2' y='1' width='3' height='1'/%3E%3Crect x='2' y='5' width='3' height='1'/%3E%3Crect x='1' y='2' width='1' height='3'/%3E%3Crect x='5' y='2' width='1' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #f4f4f4; padding: 19px 23px 23px; max-width: 560px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-greet { font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; font-weight: 700; font-size: 32px; line-height: 1.25; letter-spacing: 0; margin: 0; } .ds-caret { display: inline-block; margin-left: 8px; width: 0.45em; height: 0.8em; background: #f7c548; animation: ds-blink 1s steps(1,end) 0.3s 3 both; } @keyframes ds-blink { 50%,100% { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ds-caret { display: none; } } .ds-sub { margin: 12px 0 0; color: #a9b8ca; line-height: 1.625; }"
+    },
+    {
+      "name": "Portrait Panel",
+      "kind": "card",
+      "refersTo": "portrait-panel",
+      "description": "Pannello chiaro a pixel per il ritratto di Gennaro, la targhetta del nome e l'avviso iniziale.",
+      "html": "<figure class=\"ds-panel\"><div class=\"ds-portrait\"></div><figcaption class=\"ds-cap\">Gennaro</figcaption></figure>",
+      "css": ".ds-panel { border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #101820; width: 208px; margin: 0; } .ds-portrait { height: 160px; background: #ffffff; } .ds-cap { font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; font-size: 16px; text-align: center; padding-top: 4px; }"
+    },
+    {
+      "name": "Answer List",
+      "kind": "custom",
+      "refersTo": "answer-item",
+      "description": "Firma del mondo: risposte come voci di menu; il cursore oro marca la scelta attiva.",
+      "html": "<div class=\"ds-window ds-answers\"><ul><li><a href=\"#\" class=\"ds-ans is-active\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span class=\"ds-q\">Quanto ha reso davvero il mio fondo?</span><span class=\"ds-t\">Rendimento fondo pensione</span></a></li><li><a href=\"#\" class=\"ds-ans\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span class=\"ds-q\">Mi conviene lasciare il TFR in azienda?</span><span class=\"ds-t\">FP vs TFR</span></a></li></ul></div>",
+      "css": ".ds-answers { border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3Crect x='2' y='2' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%23f4f4f4'%3E%3Crect x='2' y='1' width='3' height='1'/%3E%3Crect x='2' y='5' width='3' height='1'/%3E%3Crect x='1' y='2' width='1' height='3'/%3E%3Crect x='5' y='2' width='1' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; padding: 15px 23px; max-width: 640px; } .ds-answers ul { list-style: none; margin: 0 -12px; padding: 0; } .ds-ans { display: flex; align-items: baseline; gap: 12px; padding: 10px 12px; border-radius: 2px; color: #f4f4f4; text-decoration: none; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-ans svg { align-self: center; flex-shrink: 0; opacity: 0; transition: opacity 0.1s; } .ds-ans.is-active, .ds-ans:hover, .ds-ans:focus-visible { color: #f7c548; } .ds-ans.is-active svg, .ds-ans:hover svg, .ds-ans:focus-visible svg { opacity: 1; } .ds-ans:focus-visible { outline: 3px solid #f7c548; outline-offset: 2px; } .ds-q { font-weight: 700; font-size: 20px; line-height: 1.375; flex: 1; } .ds-t { font-size: 14px; color: #a9b8ca; flex-shrink: 0; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Intestazione su cielo: marchio in Silkscreen, voci in Atkinson grassetto, attiva con cursore ▶, filetto inchiostro di 3px.",
+      "html": "<header class=\"ds-nav\"><div class=\"ds-brand\"><span class=\"ds-name\">Gennaro</span><span class=\"ds-tag\">Il detective del tuo fondo pensione</span></div><ul><li><a href=\"#\" class=\"is-active\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg>Missione</a></li><li><a href=\"#\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg>Rendimento</a></li><li><a href=\"#\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg>FP vs TFR</a></li></ul></header>",
+      "css": ".ds-nav { background: #e8eff7; border-bottom: 3px solid #101820; padding: 12px 24px 8px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-name { display: block; font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; font-weight: 700; font-size: 24px; line-height: 1; color: #101820; } .ds-tag { display: block; font-size: 14px; color: #45556a; } .ds-nav ul { list-style: none; display: flex; gap: 16px; margin: 12px 0 0; padding: 0; } .ds-nav a { display: flex; align-items: center; gap: 6px; padding: 6px 0; font-weight: 700; font-size: 15.2px; color: #45556a; text-decoration: none; transition: color 0.15s; } .ds-nav a svg { height: 12px; width: auto; opacity: 0; } .ds-nav a:hover { color: #101820; } .ds-nav a:hover svg { opacity: 0.4; } .ds-nav a.is-active { color: #101820; } .ds-nav a.is-active svg { opacity: 1; } .ds-nav a:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "text-link",
+      "description": "Link azzurro sottolineato nel testo corrente sul cielo.",
+      "html": "<p class=\"ds-p\">Leggi la <a href=\"#\" class=\"ds-link\">Privacy Policy</a>.</p>",
+      "css": ".ds-p { font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; font-size: 16px; line-height: 1.55; color: #101820; } .ds-link { color: #1d5aa6; text-decoration: underline; text-underline-offset: 4px; } .ds-link:hover { text-decoration-thickness: 2px; } .ds-link:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; }"
+    },
+    {
+      "name": "Page Dialog",
+      "kind": "card",
+      "refersTo": "page-dialog",
+      "description": "Apertura delle pagine strumento: finestra scura con targhetta sul bordo, titolo-domanda pixel, testo a 60ch, menu ▶ a destra da 1024px.",
+      "html": "<section class=\"ds-pd\"><p class=\"ds-pd-plate\">Gennaro</p><h1 class=\"ds-pd-title\">E se facessi da solo con gli ETF?</h1><div class=\"ds-pd-grid\"><div class=\"ds-pd-text\"><p class=\"ds-pd-lead\">Un'alternativa al fondo pensione per chi vuole gestire autonomamente i propri investimenti.</p><p class=\"ds-pd-p\">Il fondo pensione ha vantaggi fiscali difficili da battere. Se puoi averlo, conviene quasi sempre.</p></div><div><p class=\"ds-pd-q\">Cosa vuoi vedere?</p><a href=\"#\" class=\"ds-pd-item is-active\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span><b>Che tasse pago con gli ETF?</b><small>Fiscalità</small></span></a><a href=\"#\" class=\"ds-pd-item\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span><b>Quali ETF uso?</b><small>I due mattoni</small></span></a></div></div></section>",
+      "css": ".ds-pd { position: relative; border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3Crect x='2' y='2' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%23f4f4f4'%3E%3Crect x='2' y='1' width='3' height='1'/%3E%3Crect x='2' y='5' width='3' height='1'/%3E%3Crect x='1' y='2' width='1' height='3'/%3E%3Crect x='5' y='2' width='1' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #f4f4f4; padding: 36px 32px 32px; margin-top: 24px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-pd-plate { position: absolute; top: -20px; left: 28px; margin: 0; border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #101820; padding: 2px 8px; font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; letter-spacing: 0; font-weight: 700; font-size: 16px; } .ds-pd-title { margin: 0; font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; letter-spacing: 0; font-weight: 700; font-size: 32px; line-height: 1.25; } .ds-pd-grid { display: grid; grid-template-columns: minmax(0,1fr) 20rem; gap: 40px; } @media (max-width: 1023px) { .ds-pd-grid { grid-template-columns: 1fr; } } .ds-pd-text { max-width: 60ch; } .ds-pd-lead { margin: 12px 0 0; color: #a9b8ca; line-height: 1.625; } .ds-pd-p { margin: 20px 0 0; font-size: 18px; line-height: 1.375; } .ds-pd-q { margin: 12px 0 12px; font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; letter-spacing: 0; font-size: 24px; } .ds-pd-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; margin: 0 -12px; color: #f4f4f4; text-decoration: none; border-radius: 2px; } .ds-pd-item svg { margin-top: 5px; flex-shrink: 0; opacity: 0; transition: opacity 0.1s; } .ds-pd-item span { display: flex; flex-direction: column; gap: 2px; } .ds-pd-item b { font-size: 20px; line-height: 1.375; } .ds-pd-item small { font-size: 14px; color: #a9b8ca; } .ds-pd-item.is-active, .ds-pd-item:hover, .ds-pd-item:focus-visible { color: #f7c548; } .ds-pd-item.is-active svg, .ds-pd-item:hover svg, .ds-pd-item:focus-visible svg { opacity: 1; } .ds-pd-item:focus-visible { outline: 3px solid #f7c548; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pixel Field (Input)",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Campo a pixel 5×5 dentro Field (etichetta Atkinson 700, suggerimento ardesia con id ${id}-hint): bianco, contorno inchiostro, un gradino all'angolo; 44px. Veste anche la select nativa (freccia ▼ a pixel 7×4) e, come materiale, tooltip e barra di allocazione; un valore calcolato è un <output> in stat accanto ai campi. Le griglie di campi allineano in basso.",
+      "html": "<div class=\"ds-fgrid\"><div class=\"ds-fwrap\"><label for=\"ds-f\" class=\"ds-flabel\">Versamento (€)</label><input id=\"ds-f\" class=\"ds-field\" value=\"300\" inputmode=\"decimal\"><p class=\"ds-fhint\">Mensile o annuale</p></div><div class=\"ds-fwrap\"><label for=\"ds-s\" class=\"ds-flabel\">Frequenza</label><div class=\"ds-swrap\"><select id=\"ds-s\" class=\"ds-field ds-select\"><option>Mensile</option><option>Annuale</option></select><svg viewBox=\"0 0 7 4\" width=\"14\" height=\"8\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\" class=\"ds-caret-down\"><rect x=\"0\" y=\"0\" width=\"7\" height=\"1\"/><rect x=\"1\" y=\"1\" width=\"5\" height=\"1\"/><rect x=\"2\" y=\"2\" width=\"3\" height=\"1\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg></div></div><div class=\"ds-fwrap\"><label for=\"ds-o\" class=\"ds-flabel\">Orizzonte temporale</label><output id=\"ds-o\" class=\"ds-out\">32 anni</output></div></div>",
+      "css": ".ds-fgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 20px 16px; } .ds-fwrap { font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; color: #101820; max-width: 280px; } .ds-flabel { display: block; font-weight: 700; margin-bottom: 6px; } .ds-field { border: 6px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='1' y='0' width='3' height='1'/%3E%3Crect x='1' y='4' width='3' height='1'/%3E%3Crect x='0' y='1' width='1' height='3'/%3E%3Crect x='4' y='1' width='1' height='3'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='1' y='1' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E\") 2 fill / 6px / 0 stretch; color: #101820; background: none; display: block; width: 100%; height: 44px; padding: 0 8px; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; } .ds-field:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; } .ds-field:disabled { opacity: 0.5; cursor: not-allowed; } .ds-fhint { margin: 4px 0 0; font-size: 14px; color: #45556a; } .ds-swrap { position: relative; } .ds-select { appearance: none; -webkit-appearance: none; padding: 0 32px 0 8px; cursor: pointer; } .ds-caret-down { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; } .ds-select:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; } .ds-out { display: flex; align-items: center; height: 44px; font-size: 20px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Chart Tooltip",
+      "kind": "custom",
+      "refersTo": "chart-tooltip",
+      "description": "Tooltip dei grafici nel campo a pixel: anno in grassetto, valori a destra con cifre tabulari, negativi in rosso.",
+      "html": "<div class=\"ds-tip\"><p class=\"ds-tip-h\">2022</p><p class=\"ds-tip-neg\">-14.1%</p></div>",
+      "css": ".ds-tip { border: 6px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='1' y='0' width='3' height='1'/%3E%3Crect x='1' y='4' width='3' height='1'/%3E%3Crect x='0' y='1' width='1' height='3'/%3E%3Crect x='4' y='1' width='1' height='3'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='1' y='1' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E\") 2 fill / 6px / 0 stretch; color: #101820; display: inline-block; min-width: 7rem; padding: 4px 8px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; font-size: 14px; font-variant-numeric: tabular-nums; } .ds-tip p { margin: 0; } .ds-tip-h { font-weight: 700; } .ds-tip-neg { color: #c0392b; }"
+    },
+    {
+      "name": "Result Rows",
+      "kind": "custom",
+      "refersTo": "result-row",
+      "description": "Il conto di uno strumento come una ricevuta (componente condiviso ResultRows, toni loss e result): righe etichetta/valore con filetto di 1px tra le righe, detrazioni in rosso con −, ultima riga come risultato (16px grassetto / 20px grassetto); un'etichetta che si spiega porta titolo in grassetto inchiostro e spiegazione ardesia, con il valore in grassetto 16px. Sopra, nel pannello del riepilogo, il risultato principale a 32px; in lettura di perdita (/anni-persi) è rosso senza segno e da 768px le righe stanno accanto.",
+      "html": "<div class=\"ds-rr-panel\"><h3 class=\"ds-rr-h\">Vantaggio fondo pensione (netto)</h3><p class=\"ds-rr-big\">+48.210 €</p><p class=\"ds-rr-pct\"><strong>+37,4%</strong> rispetto al TFR netto in azienda</p><dl class=\"ds-rr\"><dt>Capitale lordo dopo 30 anni</dt><dd>212.400 €</dd><dt class=\"ds-rr-r\">Tassazione agevolata (11,4%)</dt><dd class=\"ds-rr-r ds-rr-loss\">−24.214 €</dd><dt class=\"ds-rr-r ds-rr-total\">Capitale netto stimato</dt><dd class=\"ds-rr-r ds-rr-total\">188.186 €</dd></dl></div>",
+      "css": ".ds-rr-panel { border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #101820; padding: 20px 24px; max-width: 560px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; font-variant-numeric: tabular-nums; } .ds-rr-h { margin: 0; font-size: 18px; font-weight: 700; } .ds-rr-big { margin: 4px 0 0; font-size: 32px; line-height: 1.25; font-weight: 700; color: #1d5aa6; } .ds-rr-pct { margin: 0; color: #45556a; } .ds-rr-pct strong { color: #1d5aa6; } .ds-rr { display: grid; grid-template-columns: 1fr auto; margin: 20px 0 0; font-size: 14px; } .ds-rr dt { padding: 10px 16px 10px 0; color: #45556a; } .ds-rr dd { margin: 0; padding: 10px 0; text-align: right; } .ds-rr-r { border-top: 1px solid #9fb2c7; } .ds-rr-loss { color: #c0392b; } dt.ds-rr-total { font-size: 16px; font-weight: 700; color: #101820; } dd.ds-rr-total { font-size: 20px; font-weight: 700; }"
+    },
+    {
+      "name": "Profile Selector",
+      "kind": "custom",
+      "refersTo": "profile-option",
+      "description": "Profili (/alternative) o comparti (/rischio-rendimento) come menu ▶ di radio nativi in una finestra scura (15rem o 17rem); il dettaglio si aggiorna accanto in un pannello chiaro. La barra di allocazione porta le percentuali dentro solo se i segmenti sono larghi, altrimenti i valori stanno nella legenda.",
+      "html": "<div class=\"ds-ps\"><fieldset class=\"ds-ps-win\"><legend class=\"ds-sr\">Profilo di rischio</legend><label class=\"ds-ps-opt\"><input type=\"radio\" name=\"ds-p\" class=\"ds-sr\"><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span><b>Conservativo</b><small>Rischio basso</small></span></label><label class=\"ds-ps-opt\"><input type=\"radio\" name=\"ds-p\" class=\"ds-sr\" checked><svg viewBox=\"0 0 5 7\" width=\"10\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"7\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"5\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"3\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/></svg><span><b>Bilanciato</b><small>Rischio medio</small></span></label></fieldset><div class=\"ds-ps-panel\"><h3>Bilanciato</h3><p class=\"ds-ps-k\">Allocazione</p><div class=\"ds-ps-bar\"><div style=\"width:50%;background:#1d5aa6;color:#fff\">50%</div><div style=\"width:50%;background:#9fb2c7\">50%</div></div><dl><div><dt>Peggior anno</dt><dd class=\"neg\">-15.3%</dd></div></dl></div></div>",
+      "css": ".ds-ps { display: grid; grid-template-columns: 15rem 1fr; gap: 20px; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); } .ds-ps-win { margin: 0; border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3Crect x='2' y='2' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%23f4f4f4'%3E%3Crect x='2' y='1' width='3' height='1'/%3E%3Crect x='2' y='5' width='3' height='1'/%3E%3Crect x='1' y='2' width='1' height='3'/%3E%3Crect x='5' y='2' width='1' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #f4f4f4; padding: 8px 12px; align-self: start; } .ds-ps-opt { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 2px; cursor: pointer; color: #f4f4f4; } .ds-ps-opt span { display: flex; flex-direction: column; } .ds-ps-opt b { font-size: 18px; line-height: 1.375; } .ds-ps-opt small { font-size: 14px; color: #a9b8ca; } .ds-ps-opt svg { opacity: 0; transition: opacity 0.1s; } .ds-ps-opt:hover svg { opacity: 0.4; } .ds-ps-opt:has(input:checked) { color: #f7c548; } .ds-ps-opt:has(input:checked) svg { opacity: 1; } .ds-ps-opt:has(input:focus-visible) { outline: 3px solid #f7c548; } .ds-ps-panel { border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #101820; padding: 20px 24px; } .ds-ps-panel h3 { margin: 0; font-size: 20px; } .ds-ps-k { margin: 20px 0 6px; font-size: 14px; color: #45556a; } .ds-ps-bar { border: 6px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='1' y='0' width='3' height='1'/%3E%3Crect x='1' y='4' width='3' height='1'/%3E%3Crect x='0' y='1' width='1' height='3'/%3E%3Crect x='4' y='1' width='1' height='3'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='1' y='1' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E\") 2 fill / 6px / 0 stretch; color: #101820; display: flex; height: 40px; } .ds-ps-bar div { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; } .ds-ps-panel dl { margin: 20px 0 0; } .ds-ps-panel dt { font-size: 14px; } .ds-ps-panel dd { margin: 0; font-size: 20px; font-weight: 700; } .ds-ps-panel dd.neg { color: #c0392b; }"
+    },
+    {
+      "name": "File Drop Zone",
+      "kind": "custom",
+      "refersTo": "file-drop",
+      "description": "Caricamento del file come pannello chiaro a pixel (role=button): clic, Invio o Spazio aprono il selettore; trascinando compare un contorno tratteggiato inchiostro di 2px a 4px; caricato mostra nome, dimensione e la ✕ a pixel 5×5 per rimuoverlo.",
+      "html": "<div class=\"ds-drop\" role=\"button\" tabindex=\"0\"><p class=\"ds-drop-h\">cometa-operazioni.xls</p><p class=\"ds-drop-s\">48,2 KB</p><p class=\"ds-drop-s\">Premi Invio o clicca per sostituire</p><button type=\"button\" class=\"ds-drop-x\" aria-label=\"Rimuovi file\"><svg viewBox=\"0 0 5 5\" width=\"15\" height=\"15\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" fill=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"1\"/><rect x=\"4\" y=\"0\" width=\"1\" height=\"1\"/><rect x=\"1\" y=\"1\" width=\"1\" height=\"1\"/><rect x=\"3\" y=\"1\" width=\"1\" height=\"1\"/><rect x=\"2\" y=\"2\" width=\"1\" height=\"1\"/><rect x=\"1\" y=\"3\" width=\"1\" height=\"1\"/><rect x=\"3\" y=\"3\" width=\"1\" height=\"1\"/><rect x=\"0\" y=\"4\" width=\"1\" height=\"1\"/><rect x=\"4\" y=\"4\" width=\"1\" height=\"1\"/></svg></button></div>",
+      "css": ".ds-drop { position: relative; border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; color: #101820; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; max-width: 560px; text-align: center; cursor: pointer; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-drop p { margin: 0; } .ds-drop-h { font-size: 18px; font-weight: 700; padding: 0 32px; } .ds-drop-s { font-size: 14px; color: #45556a; font-variant-numeric: tabular-nums; } .ds-drop:hover { outline: 2px dashed #101820; outline-offset: 4px; } .ds-drop:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; } .ds-drop-x { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: none; border: 0; color: #101820; cursor: pointer; } .ds-drop-x:focus-visible { outline: 3px solid #1d5aa6; outline-offset: 2px; border-radius: 2px; }"
+    },
+    {
+      "name": "Guide Step",
+      "kind": "custom",
+      "refersTo": "guide-step-number",
+      "description": "Passo di una pagina di lettura: numero Silkscreen 400 24px sulla linea di base del titolo Atkinson 700 20px, testo a 65ch, screenshot in un pannello chiaro con 4px di padding; 56px tra i passi.",
+      "html": "<ol class=\"ds-steps\"><li><span class=\"ds-step-n\" aria-hidden=\"true\">2</span><div><h2 class=\"ds-step-h\">Apri l'elenco completo delle operazioni</h2><p class=\"ds-step-p\">Dalla <strong>home page</strong> del portale, scorri fino in fondo e clicca su <strong>\"Clicca qui per l'elenco completo\"</strong>.</p></div><span class=\"ds-step-shot\"><span class=\"ds-step-img\"></span></span></li></ol>",
+      "css": ".ds-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 56px; max-width: 768px; color: #101820; font-family: \"Atkinson Hyperlegible\", -apple-system, \"Segoe UI\", Arial, sans-serif; } .ds-steps li { display: grid; grid-template-columns: 3rem minmax(0,1fr); column-gap: 12px; align-items: baseline; } .ds-step-n { font-family: \"Silkscreen\", \"Atkinson Hyperlegible\", sans-serif; font-size: 24px; line-height: 1.25; letter-spacing: 0; } .ds-step-h { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; } .ds-step-p { margin: 8px 0 0; max-width: 65ch; line-height: 1.625; } .ds-step-shot { grid-column: 2; display: block; margin-top: 16px; padding: 4px; border: 9px solid transparent; border-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cg fill='%23101820'%3E%3Crect x='2' y='0' width='3' height='1'/%3E%3Crect x='2' y='6' width='3' height='1'/%3E%3Crect x='0' y='2' width='1' height='3'/%3E%3Crect x='6' y='2' width='1' height='3'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='5' y='5' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3C/g%3E%3C/svg%3E\") 3 fill / 9px / 0 stretch; } .ds-step-img { display: block; height: 120px; background: #d6e1ed; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Il banco di prova",
+    "overview": "Gennaro è un banco di prova amichevole e morbido: un posto dove un lavoratore senza esperienza finanziaria mette alla prova il proprio fondo con i propri numeri. Il mondo costruito, \"Il dialogo con Gennaro\", è il modo in cui quel banco di prova parla: una finestra di dialogo da console 8-bit in cui il personaggio si presenta, dichiara come lavora e chiede \"Cosa vuoi scoprire?\". Le risposte selezionabili sono gli strumenti. L'estetica 8-bit è stata fissata dall'utente come pura estetica: niente meccaniche di gioco, niente punteggi, niente vite.\n\nLa morbidezza viene da tre scelte: un cielo pallido (non nero) come schermo, un solo carattere pixel usato con parsimonia per titoli, nomi e etichette, e tutto il testo da leggere in un sans ad alta leggibilità. Le finestre blu notte con cornice a pixel bianca e angoli a gradino sono l'unico materiale; non ci sono card, ombre o sfumature. La densità è bassa: una finestra, poche righe, una domanda.\n\nStato come segno, non come colore: il cursore ▶ marca la scelta attiva. L'oro esiste solo per il cursore, il caret che lampeggia, la risposta scelta e il tasto dell'azione principale.\n\nIl mondo copre ogni pagina: la homepage (`/`), l'intestazione, il piè di pagina, l'avviso iniziale, il banner cookie, le pagine calcolatrici \"E Tu Fumi?\" (`/alternative`), \"Devo rischiare?\" (`/rischio-rendimento`, con il selettore ▶ dei comparti e la simulazione Monte Carlo), \"Tengo il TFR in azienda o lo verso nel fondo?\" (`/fp-vs-tfr`, con righe risultato, grafici a una linea e il vantaggio netto come risultato principale), \"Quanto mi è costato aspettare?\" (`/anni-persi`, con il capitale perso come risultato principale in lettura di perdita e il grafico a due linee), \"Quanto devo versare?\" (`/obiettivo`, con la rata mensile come risultato principale e la soglia orizzontale dell'obiettivo nel grafico a due linee) e \"Quanto ha reso il mio fondo?\" (`/rendimento-fondo`, con il selettore ▶ del fondo in una riga, la zona di caricamento del file, le barre impilate dei contributi con le spese sotto lo zero e le tabelle per anno), più le pagine di lettura \"Come scarico il file da Cometa?\" (`/cometa-guide`, elenco di passi) e \"Che fine fanno i miei dati?\" (`/privacy`, colonna di lettura). Ogni pagina apre con una finestra scura (domanda come titolo, spiegazione, menu ▶ \"Cosa vuoi …?\" verso le sezioni); sotto, sulle pagine strumento lo strumento vive sul cielo in pannelli chiari a pixel, con campi, grafici e tabelle nello stesso materiale. `/alternative` è il modello delle pagine calcolatrici; `/rischio-rendimento` ne riusa le forme e aggiunge select, valori calcolati e istogramma; `/fp-vs-tfr` aggiunge le righe risultato e il pannello del risultato principale; `/anni-persi` aggiunge la lettura di perdita e la legenda a campioni sopra un grafico a due linee; `/obiettivo` aggiunge la soglia orizzontale; `/rendimento-fondo` aggiunge il selettore in riga, la zona di caricamento, le barre impilate e i sottotitoli dentro una sezione. `/cometa-guide` e `/privacy` sono il modello delle pagine di lettura: finestra di apertura, poi una colonna di 65ch senza pannelli strumento.",
+    "keyCharacteristics": [
+      "Schermo cielo pallido, finestre blu notte con cornice a pixel bianca e angoli a gradino.",
+      "Oro raro: solo cursore ▶, caret, risposta scelta, tasto principale.",
+      "Pixel font per titoli, nomi ed etichette su griglia di 8px; sans leggibile per tutto il resto.",
+      "Nessuna ombra, nessun angolo arrotondato nel mondo: la profondità è la cornice.",
+      "Movimento minimo e una volta sola; contenuto visibile dal primo fotogramma.",
+      "Pagine strumento: Gennaro apre in una finestra scura, lo strumento segue sul cielo in pannelli chiari a pixel."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is the Cursor Rule",
+        "body": "L'oro marca solo ciò che è scelto o sta per esserlo: cursore ▶, caret, risposta attiva, tasto principale, selezione del testo. Mai sfondi, mai cornici decorative, mai icone di contorno.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neutral Container Rule",
+        "body": "Contenitori senza stato (cornici, pannelli, targhette, pozzetti dietro un'immagine) usano solo `finestra`, `carta`, `cielo` o `nebbia`. Un colore di stato o di marca su un contenitore decorativo racconta uno stato che non esiste.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Loss Rule",
+        "body": "Il rosso marca solo un errore o un valore negativo, nel grafico e nel testo. Un numero in rosso è sempre un numero sotto zero o uno scenario di perdita. Un importo che il suo titolo dichiara perso (\"Capitale perso per il ritardo\") è rosso senza segno −: il titolo porta già il verso. Il nome di uno scenario non è un valore: nelle tabelle resta in inchiostro anche quando è il pessimista, e solo la cella sotto zero diventa rossa.",
+        "section": "colors"
+      },
+      {
+        "name": "The Eight-Pixel Grid Rule",
+        "body": "Silkscreen si usa solo a 16, 24 o 32px, con `letter-spacing: 0` e senza sintesi di grassetto, così i pixel cadono interi.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pixel Speaks, Atkinson Explains Rule",
+        "body": "Il pixel font è per nomi, titoli brevi ed etichette. Frasi, promesse, domande, avvisi legali e numeri da leggere stanno in Atkinson Hyperlegible.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Monospace Rule",
+        "body": "Il mondo non usa caratteri monospace. Le cifre si allineano con le cifre tabulari di Atkinson, attive su tutto il corpo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Frame Is the Depth Rule",
+        "body": "Una superficie si stacca dal cielo solo con la cornice a pixel. Le ombre del vecchio aspetto shadcn vanno tolte (l'avviso iniziale le annulla esplicitamente).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** mettere ogni superficie del mondo dentro una cornice a pixel: finestra `finestra` per il dialogo, pannello `carta` per ritratti e avvisi.",
+      "**Do** marcare la scelta attiva con il cursore ▶ in oro, non con un riempimento o un colore in più.",
+      "**Do** usare Silkscreen solo a 16, 24 o 32px e solo per nomi, titoli brevi ed etichette.",
+      "**Do** scrivere in Atkinson Hyperlegible tutto ciò che va letto, con cifre tabulari, massimo 60ch nella finestra.",
+      "**Do** disegnare le icone come rettangoli su griglia con `crispEdges` e colore dal testo.",
+      "**Do** tenere il movimento a un gesto breve che si ferma, con un'alternativa statica per il movimento ridotto.",
+      "**Do** aprire ogni pagina strumento con la finestra di Gennaro (targhetta, titolo-domanda, testo a 60ch, menu ▶) e mettere lo strumento sul cielo in pannelli chiari, sezioni distanziate di 64px.",
+      "**Do** usare il campo a pixel 5×5 per input, tooltip dei grafici e barre di allocazione.",
+      "**Do** colorare i grafici solo con `azzurro`, `inchiostro-notte`, `rosso-errore` (negativi), `bordo-grigio-azzurro`, `ardesia` (solo come quarta serie impilata), griglia `nebbia` e assi `ardesia`; legare le righe della tabella alle linee con un campione di linea.",
+      "**Do** separare le righe delle tabelle desktop con un filetto di 1px `bordo-grigio-azzurro` e trasformare le tabelle larghe in elenchi impilati sotto i 640px.",
+      "**Do** scrivere avvertenze e note come testo `ardesia` con la frase chiave in grassetto inchiostro.",
+      "**Do** chiudere un calcolo con le righe risultato: filetto di 1px tra le righe, detrazioni in `rosso-errore` con il segno −, ultima riga in grassetto con il valore a 20px.",
+      "**Do** dare ai grafici di crescita un asse y da 0 a passi tondi (`niceTicks`) e, senza tabella accanto, una riga di campioni di linea come legenda dentro il pannello.",
+      "**Do** allineare in basso le griglie di campi e mettere un'istruzione di formato comune una volta sola sotto il titolo di sezione, richiamata con `aria-describedby`.",
+      "**Do** disegnare una soglia come linea tratteggiata `inchiostro-notte` (`4 2`, 2px) con etichetta e valore a 12px, e lasciarle spazio sopra (asse a `niceTicks(soglia × 1,15)`).",
+      "**Do** impilare le quote nell'ordine `azzurro`, `inchiostro-notte`, `bordo-grigio-azzurro`, `ardesia`, con le spese sotto lo zero in `rosso-errore` e campioni quadrati come legenda.",
+      "**Do** scrivere percentuali, tassi e anni nella forma italiana con `fmtDec` (virgola, segno −).",
+      "**Do** mettere guide e testi legali in una colonna di 65ch dopo la finestra di apertura, con sottotitoli Atkinson 700 20px e punti quadrati a pixel."
+    ],
+    "donts": [
+      "**Don't** usare l'oro su sfondi, cornici, contenitori decorativi o icone che non indicano una scelta.",
+      "**Don't** dare colori di stato o di marca a contenitori senza stato: solo `finestra`, `carta`, `cielo`, `nebbia`.",
+      "**Don't** aggiungere ombre, gradienti, sfocature o angoli arrotondati alle superfici del mondo.",
+      "**Don't** aggiungere elementi che non portano né informazione né azione (tessere, divisori tra sezioni, badge, icone di contorno). Il filetto tra le righe delle tabelle desktop porta informazione (dove finisce una riga) e resta.",
+      "**Don't** introdurre meccaniche di gioco: niente punteggi, vite, livelli o suoni. L'8-bit è solo estetica.",
+      "**Don't** usare i primitivi shadcn rimasti nel codice (Card, Alert, Badge, Separator, Table, Tooltip e Select Radix, le varianti arrotondate del bottone): sono il vecchio aspetto e nessuna pagina del mondo li usa.",
+      "**Don't** usare il rosso per altro che errori e valori negativi, né pillole o riquadri colorati per il rischio.",
+      "**Don't** animare i grafici né aggiungere una legenda separata quando la tabella accanto può portare il campione o quando il grafico ha una sola linea.",
+      "**Don't** usare caratteri monospace.",
+      "**Don't** mettere avvertenze, note o ipotesi in riquadri alert colorati o con bordo."
+    ]
+  }
+}

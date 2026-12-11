@@ -1,3 +1,5 @@
+import { AZZURRO, INK, BORDO, ARDESIA } from '@/lib/chartPalette'
+
 export type Provider = 'cometa' | 'fonte' | 'amundi'
 
 export interface ContributionColumn {
@@ -7,13 +9,13 @@ export interface ContributionColumn {
 }
 
 const BASE_COLUMNS: ContributionColumn[] = [
-  { key: 'aderente', label: 'Aderente', chartFill: '#3b82f6' },
-  { key: 'azienda',  label: 'Azienda',  chartFill: '#10b981' },
-  { key: 'tfr',      label: 'TFR',      chartFill: '#f59e0b' },
+  { key: 'aderente', label: 'Aderente', chartFill: AZZURRO },
+  { key: 'azienda',  label: 'Azienda',  chartFill: INK },
+  { key: 'tfr',      label: 'TFR',      chartFill: BORDO },
 ]
 
 export const columnsByProvider: Record<Provider, ContributionColumn[]> = {
   cometa: BASE_COLUMNS,
   fonte:  BASE_COLUMNS,
-  amundi: [...BASE_COLUMNS, { key: 'altro', label: 'Altro', chartFill: '#8b5cf6' }],
+  amundi: [...BASE_COLUMNS, { key: 'altro', label: 'Altro', chartFill: ARDESIA }],
 }

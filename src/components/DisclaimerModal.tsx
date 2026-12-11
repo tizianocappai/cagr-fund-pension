@@ -8,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 
 const STORAGE_KEY = 'gennaro_disclaimer_accepted'
 
@@ -30,21 +29,19 @@ export function DisclaimerModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-lg print:hidden">
+      <DialogContent className="px-panel border-[9px] bg-transparent shadow-none sm:rounded-none sm:max-w-lg print:hidden">
         <DialogHeader>
-          <DialogTitle>Avviso importante</DialogTitle>
+          <DialogTitle className="font-pixel font-bold text-base sm:text-2xl pr-8">Avviso importante</DialogTitle>
           <DialogDescription className="sr-only">
             Disclaimer sui contenuti del sito
           </DialogDescription>
         </DialogHeader>
 
-        <Alert variant="destructive">
-          <AlertDescription className="leading-relaxed">
+        <p className="leading-relaxed">
             Qualsiasi contenuto di questo sito non è da intendersi come una consulenza
             finanziaria o un consiglio d'investimento, pertanto vi invito a fare le
             vostre dovute riflessioni prima di prendere qualsiasi decisione.
-          </AlertDescription>
-        </Alert>
+        </p>
 
         <DialogFooter>
           <Button onClick={accept}>

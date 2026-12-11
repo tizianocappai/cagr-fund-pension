@@ -3,13 +3,17 @@ import { Link } from 'react-router'
 import { useMeta } from '@/lib/useMeta'
 import { CagrCalculator } from '@/components/CagrCalculator'
 import { FileUploader } from '@/components/ui/file-uploader'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { SectionTitle } from '@/components/ui/section-title'
+import { PixelCursor } from '@/components/ui/pixel-cursor'
+import { PageDialog } from '@/components/PageDialog'
 import { clearFile, loadFile, saveFile } from '@/lib/fileStorage'
 import { parseFonte } from '@/lib/parseFonte'
 import { parseAmundi } from '@/lib/parseAmundi'
 import type { Transaction } from '@/lib/parseXls'
 import type { Flow } from '@/components/ForecastChart'
 import { type Provider, columnsByProvider } from '@/lib/providerConfig'
+import { cn } from '@/lib/utils'
 
 const providers: { value: Provider; label: string }[] = [
   { value: 'cometa', label: 'Fondo Cometa'           },
@@ -22,6 +26,12 @@ function getParser(provider: Provider): ((rows: string[][]) => Transaction[]) | 
   if (provider === 'amundi') return parseAmundi
   return undefined // cometa uses the default parseXls inside CagrCalculator
 }
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#fondo', question: 'Qual è il mio fondo?', hint: 'Fondi supportati' },
+  { href: '#file', question: 'Dove carico il file?', hint: 'File e valore attuale' },
+  { href: '/cometa-guide', question: 'Come scarico il file?', hint: 'Guida Cometa' },
+]
 
 export default function RendimentoFondo() {
   useMeta(
@@ -66,80 +76,109 @@ export default function RendimentoFondo() {
   const flow: Flow = provider === 'fonte' ? 'fonte' : 'cometa'
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Rendimento Fondo Pensione</h1>
-        <p className="mt-2 text-muted-foreground">
-          Calcola il tasso di crescita medio annuo del tuo fondo pensione complementare.
-        </p>
-        <div className="mt-4 text-sm">
-          <p className="text-xs tracking-widest uppercase text-muted-foreground mb-2">Fondi supportati</p>
-          <ul className="flex flex-col gap-1">
-            {providers.map(p => (
-              <li key={p.value} className="flex items-center gap-2">
-                <span className="inline-block w-1.5 h-1.5 bg-primary shrink-0" />
-                {p.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Non trovi il tuo fondo?{' '}
-          <a href="mailto:tiziano.cappai1999@gmail.com">Scrivimi</a>
-          {' '}per richiedere il supporto.
-        </p>
-      </header>
-
-      {/* Provider selector */}
-      <div className="flex flex-col gap-1 mb-8 max-w-xs">
-        <label htmlFor="provider" className="text-xs tracking-widest uppercase text-muted-foreground">
-          Seleziona il tuo fondo
-        </label>
-        <select
-          id="provider"
-          value={provider ?? ''}
-          onChange={e => setProvider((e.target.value as Provider) || null)}
-          className="rounded-md border-2 border-foreground bg-white px-3 py-2 text-sm font-mono focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none appearance-none cursor-pointer"
+      <div className="print:hidden">
+        <PageDialog
+          title="Quanto ha reso il mio fondo?"
+          lead="Calcola il tasso di crescita medio annuo del tuo fondo pensione complementare."
+          aside={
+            <>
+              <h2 className="font-pixel text-2xl">Cosa vuoi fare?</h2>
+              <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+            </>
+          }
         >
-          <option value="">Seleziona un fondo...</option>
-          {providers.map(p => (
-            <option key={p.value} value={p.value}>{p.label}</option>
-          ))}
-        </select>
+          <p className="mt-5 text-lg leading-snug">
+            Scegli il tuo fondo, carica il file dei movimenti esportato dal portale e scrivi
+            quanto vale oggi il tuo portafoglio.
+          </p>
+          <p className="mt-4 text-window-muted">
+            Non trovi il tuo fondo?{' '}
+            <a href="mailto:tiziano.cappai1999@gmail.com" className="text-window-foreground">Scrivimi</a>
+            {' '}per richiedere il supporto.
+          </p>
+        </PageDialog>
+
+        {/* Il tuo fondo */}
+        <section aria-labelledby="fondo" className="mt-16">
+          <SectionTitle id="fondo">Il tuo fondo</SectionTitle>
+          <fieldset className="px-window m-0 mt-5 px-2 py-2 sm:px-3 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:gap-x-6 max-w-3xl">
+            <legend className="sr-only">Seleziona il tuo fondo</legend>
+            {providers.map(p => {
+              const checked = provider === p.value
+              return (
+                <label
+                  key={p.value}
+                  className={cn(
+                    'group flex items-baseline gap-3 rounded-sm px-2 py-2.5 cursor-pointer',
+                    'has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-gold',
+                    checked ? 'text-gold' : 'text-window-foreground',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="provider"
+                    value={p.value}
+                    checked={checked}
+                    onChange={() => setProvider(p.value)}
+                    className="sr-only"
+                  />
+                  <span aria-hidden="true" className="flex h-[1lh] items-center text-lg leading-snug">
+                    <PixelCursor
+                      className={cn(
+                        'transition-opacity duration-100',
+                        checked ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                      )}
+                    />
+                  </span>
+                  <span className="font-bold text-lg leading-snug">{p.label}</span>
+                </label>
+              )
+            })}
+          </fieldset>
+        </section>
       </div>
 
-      {/* Content — only rendered once the IndexedDB lookup is complete */}
-      {provider && ready && (
-        <div key={provider}>
-          {provider === 'cometa' && (
-            <Alert className="mb-6">
-              <AlertDescription>
-                Prima volta? Leggi la{' '}
-                <Link to="/cometa-guide">guida passo passo</Link>{' '}
-                per sapere come esportare il file dal portale Fondo Cometa.
-              </AlertDescription>
-            </Alert>
-          )}
+      {/* Il tuo file — only rendered once the IndexedDB lookup is complete */}
+      <section aria-labelledby="file" className="mt-16 print:mt-0">
+        <div className="print:hidden"><SectionTitle id="file">Il tuo file</SectionTitle></div>
+        {!provider && (
+          <p className="mt-3 text-muted-foreground max-w-[65ch] print:hidden">
+            Seleziona un fondo per caricare il file.
+          </p>
+        )}
+        {provider && ready && (
+          <div key={provider}>
+            <div className="print:hidden">
+              {provider === 'cometa' && (
+                <p className="mt-3 text-muted-foreground max-w-[65ch]">
+                  <strong className="text-foreground">Prima volta?</strong> Leggi la{' '}
+                  <Link to="/cometa-guide">guida passo passo</Link>{' '}
+                  per sapere come esportare il file dal portale Fondo Cometa.
+                </p>
+              )}
 
-          <FileUploader
-            accept=".xls,.xlsx"
-            initialFile={initialFile}
-            onFileSelect={handleFileSelect}
-            onClear={handleClear}
-            className={file ? 'py-6' : undefined}
-          />
+              <FileUploader
+                accept=".xls,.xlsx"
+                initialFile={initialFile}
+                onFileSelect={handleFileSelect}
+                onClear={handleClear}
+                className={cn('mt-5 max-w-3xl', file && 'py-6')}
+              />
+            </div>
 
-          {file && (
-            <CagrCalculator
-              file={file}
-              flow={flow}
-              parser={getParser(provider)}
-              columns={columnsByProvider[provider]}
-            />
-          )}
-        </div>
-      )}
+            {file && (
+              <CagrCalculator
+                file={file}
+                flow={flow}
+                parser={getParser(provider)}
+                columns={columnsByProvider[provider]}
+              />
+            )}
+          </div>
+        )}
+      </section>
 
     </div>
   )

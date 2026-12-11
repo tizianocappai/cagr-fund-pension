@@ -1,96 +1,121 @@
-import { Link } from 'react-router';
-import { Separator } from '@/components/ui/separator';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useMeta } from '@/lib/useMeta';
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu';
 
-const features = [
+const answers: DialogMenuItem[] = [
 	{
-		to: '/rendimento-fondo',
-		label: 'Rendimento Fondo Pensione',
-		description:
-			'Carica il file del tuo fondo e scopri il tasso di crescita medio annuo reale, calcolato con il metodo XIRR. Vedi quanto ha reso ogni anno, quanto hai versato e quanto ti è costato in commissioni.',
+		href: '/rendimento-fondo',
+		question: 'Quanto ha reso davvero il mio fondo?',
+		hint: 'Rendimento fondo pensione',
 	},
 	{
-		to: '/fp-vs-tfr',
-		label: 'FP vs TFR',
-		description:
-			'Confronta cosa succede al tuo TFR se rimane in azienda oppure viene versato nel fondo pensione. Calcolo netto con tassazione IRPEF 2026, tassazione separata TFR e aliquota agevolata del fondo pensione.',
+		href: '/fp-vs-tfr',
+		question: 'Mi conviene lasciare il TFR in azienda?',
+		hint: 'FP vs TFR',
 	},
 	{
-		to: '/anni-persi',
-		label: 'Anni persi',
-		description:
-			'Ogni anno senza fondo pensione ha un costo reale. Scopri quanto ti è costato aspettare, tra contributi mai versati e interessi composti perduti per sempre.',
+		href: '/anni-persi',
+		question: 'Quanto mi è costato aspettare?',
+		hint: 'Anni persi',
 	},
 	{
-		to: '/obiettivo',
-		label: 'Come dovrei fare?',
-		description:
-			'Parti dal risultato che vuoi ottenere. Inserisci il capitale obiettivo, il rendimento atteso e gli anni a disposizione: la pagina ti dice quanto devi mettere da parte ogni anno — e ogni mese.',
+		href: '/obiettivo',
+		question: 'Quanto devo mettere da parte per il mio obiettivo?',
+		hint: 'Come dovrei fare?',
 	},
 	{
-		to: '/rischio-rendimento',
-		label: 'Devo rischiare?',
-		description:
-			"Capire i comparti di investimento non è complicato. Questa sezione spiega la differenza tra azionario e obbligazionario, i rendimenti storici per ogni livello di rischio e include una simulazione Monte Carlo per visualizzare l'incertezza futura.",
+		href: '/rischio-rendimento',
+		question: 'Quale comparto fa per me?',
+		hint: 'Devo rischiare?',
 	},
 	{
-		to: '/alternative',
-		label: 'E Tu Fumi?',
-		description:
-			'Se non hai accesso a un fondo pensione — o vuoi affiancargli un piano autonomo — puoi replicare la stessa logica di allocazione usando due ETF a basso costo. Dati storici reali, scenari per ogni profilo di rischio e un confronto diretto sulla fiscalità.',
+		href: '/alternative',
+		question: 'E se non ho un fondo pensione?',
+		hint: 'E Tu Fumi?',
 	},
 ];
+
+const promises = [
+	'Faccio i conti sul file del tuo fondo (Cometa, Fonte o Amundi SecondaPensione), non sui rendimenti dichiarati.',
+	'Il file resta nel tuo browser: non lo vede nessuno, nemmeno io.',
+	'Nessuno mi paga per consigliarti qualcosa. Niente consulenza, solo chiarezza.',
+];
+
 
 export default function Missione() {
 	useMeta(
 		'Missione',
 		'Gennaro: strumenti gratuiti per capire il tuo fondo pensione complementare. Calcola il rendimento reale, confronta TFR vs fondo pensione, simula il capitale futuro.',
-	)
+	);
+
+
 	return (
-		<div className='mx-auto max-w-4xl px-6 py-10'>
-			<header className='mb-8'>
-				<h1 className='text-3xl font-bold'>Missione</h1>
-				<p className='mt-2 text-muted-foreground'>
-					Tutto quello che trovi su questo sito, spiegato in due
-					righe.
-				</p>
-			</header>
+		<div className='mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14'>
+			<section
+				aria-labelledby='saluto'
+				className='grid gap-6 md:grid-cols-[13rem_1fr] md:gap-8 items-start'
+			>
+				<figure className='px-panel hidden md:block m-0 md:sticky md:top-6'>
+					<img
+						src='/gennaro-logo.png'
+						alt='Gennaro, un signore anziano sorridente seduto su una panchina'
+						width={596}
+						height={599}
+						className='block w-full h-auto'
+					/>
+					<figcaption className='font-pixel text-base text-center pt-1'>
+						Gennaro
+					</figcaption>
+				</figure>
 
-			<Alert className="mb-8">
-				<AlertDescription>
-					La maggior parte dei lavoratori italiani ha un fondo
-					pensione, ma pochissimi sanno quanto rende davvero. Gennaro
-					esiste per colmare quel vuoto: strumenti semplici, numeri
-					veri, nessuna consulenza finanziaria — solo chiarezza.
-				</AlertDescription>
-			</Alert>
+				<div className='px-window relative px-5 pt-9 pb-6 sm:px-8 sm:pb-8 md:pt-7'>
+					<p className='px-panel md:hidden absolute -top-5 left-4 sm:left-7 flex items-center gap-2 px-2 py-0.5 font-pixel font-bold text-base'>
+						<img
+							src='/gennaro-logo.png'
+							alt=''
+							aria-hidden='true'
+							className='size-6 object-contain'
+						/>
+						Gennaro
+					</p>
 
-			<Separator className='mb-8' />
-
-			<div className='flex flex-col gap-px rounded-lg border border-border overflow-hidden'>
-				{features.map((f) => (
-					<div
-						key={f.to}
-						className='px-5 py-5 bg-card flex flex-col gap-2 border-b border-border last:border-b-0'
+					<h1
+						id='saluto'
+						className='font-pixel font-bold text-2xl sm:text-display leading-[1.25]'
 					>
-						<Link to={f.to} className='font-bold text-base'>
-							{f.label}
-						</Link>
-						<p className='text-sm text-muted-foreground leading-relaxed'>
-							{f.description}
-						</p>
-					</div>
-				))}
-			</div>
+						Ciao, sono Gennaro.
+						<span
+							aria-hidden='true'
+							className='caret ml-2 h-[0.8em] w-[0.45em] translate-y-[0.08em] bg-gold'
+						/>
+					</h1>
+					<p className='mt-3 text-window-muted leading-relaxed max-w-[60ch]'>
+						Ti aiuto a capire quanto rende davvero il tuo fondo
+						pensione. Quasi tutti ne hanno uno, pochissimi lo sanno.
+					</p>
 
-			<Separator className='mt-8 mb-6' />
+					<ul className='mt-5 space-y-3 max-w-[60ch]'>
+						{promises.map((p) => (
+							<li
+								key={p}
+								className='flex gap-3 text-lg sm:text-xl leading-snug'
+							>
+								<span
+									aria-hidden='true'
+									className='mt-[0.5em] size-2 shrink-0 bg-window-foreground'
+								/>
+								{p}
+							</li>
+						))}
+					</ul>
 
-			<p className='text-xs text-muted-foreground leading-relaxed'>
-				I risultati hanno scopo puramente indicativo. Per decisioni
-				finanziarie personali consulta sempre un consulente finanziario
-				indipendente.
-			</p>
+					<h2 className='mt-8 font-pixel text-2xl'>
+						Cosa vuoi scoprire?
+					</h2>
+
+					<DialogMenu items={answers} className='mt-3' />
+				</div>
+			</section>
+
 		</div>
 	);
 }

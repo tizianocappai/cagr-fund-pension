@@ -3,17 +3,17 @@ import { parseXls, type Transaction } from '@/lib/parseXls'
 import { readExcel } from '@/lib/readExcel'
 import { computeXirr } from '@/lib/xirr'
 import { parseItalianInput } from '@/lib/parse'
-import { fmtEur } from '@/lib/formatters'
+import { fmtDec, fmtEur } from '@/lib/formatters'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
+import { Field } from '@/components/ui/field'
+import { ResultRows } from '@/components/ui/result-rows'
+import { SectionTitle } from '@/components/ui/section-title'
 import { ContributionsChart } from '@/components/ContributionsChart'
 import { ForecastChart, type Flow } from '@/components/ForecastChart'
 import { CostAnalysis } from '@/components/CostAnalysis'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { type ContributionColumn } from '@/lib/providerConfig'
+import { cn } from '@/lib/utils'
 
 interface Props {
   file: File
@@ -150,43 +150,48 @@ export function CagrCalculator({ file, flow, columns, parser = parseXls }: Props
   }
 
   return (
-    <div className="mt-8 flex flex-col gap-6">
-      <Separator />
+    <>
+      <div className="mt-6 print:hidden">
+        <Field
+          id="portfolio-value"
+          label="Valore attuale del portafoglio (€)"
+          hint="Usa il formato italiano: punto come separatore migliaia, virgola come decimale."
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              id="portfolio-value"
+              value={portfolioValue}
+              onChange={e => setPortfolioValue(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') calculate() }}
+              inputMode="decimal"
+              placeholder="es. 15.000,00"
+              className="max-w-xs"
+              aria-describedby="portfolio-value-hint"
+              aria-invalid={error ? true : undefined}
+            />
+            <Button onClick={calculate} disabled={loading} className="h-11">
+              {loading ? 'Calcolo…' : 'Calcola Rendimento'}
+            </Button>
+          </div>
+        </Field>
 
-      <div className="flex flex-col gap-2 print:hidden">
-        <label htmlFor="portfolio-value" className="text-xs tracking-widest uppercase text-muted-foreground">
-          Valore attuale del portafoglio (€)
-        </label>
-        <div className="flex gap-3">
-          <Input
-            id="portfolio-value"
-            value={portfolioValue}
-            onChange={e => setPortfolioValue(e.target.value)}
-            placeholder="es. 15.000,00"
-            className="max-w-xs font-mono"
-            aria-describedby="portfolio-value-hint"
-          />
-          <Button onClick={calculate} disabled={loading}>
-            {loading ? 'Calcolo…' : 'Calcola Rendimento'}
-          </Button>
-        </div>
-        <p id="portfolio-value-hint" className="text-xs text-muted-foreground">
-          Usa il formato italiano: punto come separatore migliaia, virgola come decimale.
-        </p>
+        {error && (
+          <p role="alert" className="mt-3 font-bold text-destructive max-w-[65ch]">
+            {error}
+          </p>
+        )}
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription className="font-bold">
-            {error}
-          </AlertDescription>
-        </Alert>
-      )}
-
       {results && <ResultsPanel results={results} flow={flow} columns={columns} />}
-    </div>
+    </>
   )
 }
+
+const pct = (r: number, digits: number) => `${fmtDec(r * 100, digits)}%`
+
+/** Stacking-table cell: a right-aligned cell from 640px, a label/value pair below. */
+const CELL =
+  'sm:px-3 sm:py-2.5 sm:text-right max-sm:flex max-sm:justify-between max-sm:gap-4 max-sm:py-0.5 max-sm:before:text-muted-foreground max-sm:before:text-sm max-sm:before:font-normal max-sm:before:content-[attr(data-label)]'
 
 function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow; columns: ContributionColumn[] }) {
   const forecastRow = React.useMemo(() => {
@@ -203,30 +208,14 @@ function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow
   const totalInvested = columns.reduce((s, col) => s + totals[col.key], 0)
 
   const totalReturn = results.currentValue - totalInvested
-  const totalReturnBonus = results.currentValue - (results.totalAderente + results.totalTfr)
-
-  const stats = [
-    { label: 'Tasso di crescita medio annuo', value: `${(results.xirr * 100).toFixed(2)}%`,         note: 'per anno — tutti i contributi' },
-    { label: 'Totale versato',                value: fmtEur.format(totalInvested),                  note: `${results.transactionCount} operazioni` },
-    { label: 'Rendimento totale',             value: `${fmtEur.format(totalReturn)} (${((totalReturn / totalInvested) * 100).toFixed(1)}%)`, note: 'valore attuale − totale versato' },
-    { label: 'Spese totali',                  value: `${fmtEur.format(Math.abs(results.totalFees))} (${(Math.abs(results.totalFees) / totalInvested * 100).toFixed(2)}%)`, note: 'commissioni e costi sul totale versato' },
-    { label: 'Durata',                        value: `${results.years.toFixed(1)} anni`,             note: `${fmtDate.format(results.firstDate)} → ${fmtDate.format(results.lastDate)}` },
-  ]
-
-  const bonusStats = [
-    { label: 'Tasso di crescita senza azienda', value: `${(results.xirrNoAzienda * 100).toFixed(2)}%`, note: 'per anno — solo tuo costo' },
-    { label: 'Rendimento sul tuo costo',         value: `${fmtEur.format(totalReturnBonus)} (${((totalReturnBonus / (results.totalAderente + results.totalTfr)) * 100).toFixed(1)}%)`, note: 'valore attuale − (tuo contributo + TFR)' },
-    { label: 'Contributo azienda',               value: fmtEur.format(results.totalAzienda),           note: 'non contato come tuo costo' },
-    { label: 'Tuo contributo',                   value: fmtEur.format(results.totalAderente),          note: 'versamenti aderente' },
-    { label: 'TFR versato',                      value: fmtEur.format(results.totalTfr),               note: 'trattamento fine rapporto' },
-  ]
+  const tuoCosto = results.totalAderente + results.totalTfr
+  const totalReturnBonus = results.currentValue - tuoCosto
+  const fees = Math.abs(results.totalFees)
 
   const exportDate = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' }).format(new Date())
 
   return (
-    <div className="flex flex-col gap-6">
-      <Separator />
-
+    <>
       {/* Print header — visible only when printing */}
       <div className="hidden print:flex print:items-center print:gap-3 print:pb-4 print:border-b print:border-border">
         <img src="/gennaro-logo.png" alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
@@ -236,109 +225,111 @@ function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow
         </div>
       </div>
 
-      {/* Export button — hidden when printing */}
-      <div className="flex justify-end print:hidden">
-        <Button variant="secondary" onClick={() => window.print()}>
-          Esporta PDF
-        </Button>
-      </div>
-
-      {/* Main results */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Risultati</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {stats.map(s => (
-            <Card key={s.label}>
-              <CardHeader className="pb-2">
-                <CardDescription>{s.label}</CardDescription>
-                <CardTitle className="text-2xl">
-                  {s.label === 'Tasso di crescita medio annuo' ? (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="border-b border-dashed border-current cursor-help">{s.value}</span>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-xs">
-                          <p>Il tasso di crescita medio annuo misura quanto è cresciuto il tuo investimento ogni anno in media. In pratica ti dice: «se ogni anno il mio fondo fosse cresciuto sempre della stessa percentuale, di quanto sarebbe cresciuto?». Più è alto, meglio ha reso il tuo fondo nel tempo.</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : s.value}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted-foreground">{s.note}</p>
-              </CardContent>
-            </Card>
-          ))}
+      {/* Risultati */}
+      <section aria-labelledby="risultati" className="mt-16 print:mt-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <SectionTitle id="risultati">Risultati</SectionTitle>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="font-bold text-primary underline underline-offset-4 hover:decoration-2 print:hidden"
+          >
+            Esporta PDF
+          </button>
         </div>
-      </div>
 
-      <Separator />
+        <div className="px-panel mt-5 px-4 py-4 sm:px-6 sm:py-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10">
+          <div>
+            <h3 className="text-lg font-bold">Tasso di crescita medio annuo</h3>
+            <p className={cn('mt-1 text-display leading-tight font-bold', results.xirr < 0 && 'text-destructive')} aria-live="polite">
+              {pct(results.xirr, 2)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">per anno — tutti i contributi</p>
+            <p className="mt-4 text-sm text-muted-foreground max-w-[50ch]">
+              Il tasso di crescita medio annuo misura quanto è cresciuto il tuo investimento ogni anno in media. In pratica ti dice: «se ogni anno il mio fondo fosse cresciuto sempre della stessa percentuale, di quanto sarebbe cresciuto?». Più è alto, meglio ha reso il tuo fondo nel tempo.
+            </p>
+          </div>
+          <ResultRows
+            rows={[
+              {
+                label: <><span className="block text-foreground font-bold">Totale versato</span>{results.transactionCount} operazioni</>,
+                value: <strong className="text-base">{fmtEur.format(totalInvested)}</strong>,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Rendimento totale</span>valore attuale − totale versato</>,
+                value: <strong className="text-base">{fmtEur.format(totalReturn)} <span className="font-normal">({pct(totalReturn / totalInvested, 1)})</span></strong>,
+                tone: totalReturn < 0 ? 'loss' : undefined,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Spese totali</span>commissioni e costi sul totale versato</>,
+                value: <strong className="text-base">−{fmtEur.format(fees)} <span className="font-normal">({pct(fees / totalInvested, 2)})</span></strong>,
+                tone: 'loss',
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Durata</span>{fmtDate.format(results.firstDate)} → {fmtDate.format(results.lastDate)}</>,
+                value: <strong className="text-base">{fmtDec(results.years, 1)} anni</strong>,
+              },
+            ]}
+          />
+        </div>
+      </section>
 
-      {/* Year breakdown table */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Riepilogo per anno</h2>
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted">
-                <th className="px-3 py-2 text-left font-medium text-muted-foreground">Anno</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Op.</th>
+      {/* Riepilogo per anno */}
+      <section aria-labelledby="riepilogo" className="mt-16 print:mt-8">
+        <SectionTitle id="riepilogo">Riepilogo per anno</SectionTitle>
+        <div className="px-panel mt-5 px-3 py-3 sm:px-4 overflow-x-auto">
+          {/* One table; below 640px each year stacks into label/value pairs. */}
+          <table className="w-full text-sm border-collapse tabular-nums max-sm:block">
+            <thead className="max-sm:sr-only">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-left font-bold">Anno</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Op.</th>
                 {columns.map(col => (
-                  <th key={col.key} className="px-3 py-2 text-right font-medium text-muted-foreground">{col.label}</th>
+                  <th key={col.key} scope="col" className="px-3 py-2 text-right font-bold">{col.label}</th>
                 ))}
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Spese</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Netto</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Spese</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Netto</th>
               </tr>
             </thead>
-            <tbody>
-              {results.yearRows.map((row, i) => (
-                <tr key={row.year} className={i % 2 === 0 ? 'bg-card' : 'bg-muted'}>
-                  <td className="px-3 py-2 font-medium">{row.year}</td>
-                  <td className="px-3 py-2 text-right font-mono text-muted-foreground">{row.count}</td>
+            <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-5">
+              {results.yearRows.map(row => (
+                <tr key={row.year} className="sm:border-t sm:border-border max-sm:block">
+                  <th scope="row" className="px-0 sm:px-3 py-0 sm:py-2.5 text-left font-bold max-sm:block max-sm:pb-1 max-sm:text-base">{row.year}</th>
+                  <td data-label="Operazioni" className={cn(CELL, 'text-muted-foreground')}>{row.count}</td>
                   {columns.map(col => (
-                    <td key={col.key} className="px-3 py-2 text-right font-mono">
+                    <td key={col.key} data-label={col.label} className={CELL}>
                       {row[col.key] !== 0 ? fmtEur.format(row[col.key]) : '—'}
                     </td>
                   ))}
-                  <td className="px-3 py-2 text-right font-mono text-muted-foreground">
-                    {row.fees !== 0 ? fmtEur.format(Math.abs(row.fees)) : '—'}
+                  <td data-label="Spese" className={cn(CELL, row.fees !== 0 && 'text-destructive')}>
+                    {row.fees !== 0 ? `−${fmtEur.format(Math.abs(row.fees))}` : '—'}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono font-medium">{fmtEur.format(row.net)}</td>
+                  <td data-label="Netto" className={cn(CELL, 'font-bold')}>{fmtEur.format(row.net)}</td>
                 </tr>
               ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-border bg-muted">
-                <td className="px-3 py-2 font-semibold">Totale</td>
-                <td className="px-3 py-2 text-right font-mono font-semibold">{results.transactionCount}</td>
+              <tr className="sm:border-t sm:border-border max-sm:block">
+                <th scope="row" className="px-0 sm:px-3 py-0 sm:py-2.5 text-left font-bold max-sm:block max-sm:pb-1 max-sm:text-base">Totale</th>
+                <td data-label="Operazioni" className={cn(CELL, 'font-bold')}>{results.transactionCount}</td>
                 {columns.map(col => (
-                  <td key={col.key} className="px-3 py-2 text-right font-mono font-semibold">{fmtEur.format(totals[col.key])}</td>
+                  <td key={col.key} data-label={col.label} className={cn(CELL, 'font-bold')}>{fmtEur.format(totals[col.key])}</td>
                 ))}
-                <td className="px-3 py-2 text-right font-mono font-semibold">{fmtEur.format(Math.abs(results.totalFees))}</td>
-                <td className="px-3 py-2 text-right font-mono font-semibold">
-                  {fmtEur.format(totalInvested + results.totalFees)}
-                </td>
+                <td data-label="Spese" className={cn(CELL, 'font-bold text-destructive')}>−{fmtEur.format(fees)}</td>
+                <td data-label="Netto" className={cn(CELL, 'font-bold')}>{fmtEur.format(totalInvested + results.totalFees)}</td>
               </tr>
-            </tfoot>
+            </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <Separator />
-
-      {/* Contributions chart */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Contributi per anno</h2>
+      {/* Contributi per anno */}
+      <section aria-labelledby="contributi" className="mt-16 print:mt-8 print:break-inside-avoid">
+        <SectionTitle id="contributi">Contributi per anno</SectionTitle>
         <ContributionsChart yearRows={results.yearRows} columns={columns} />
-      </div>
+      </section>
 
-      <Separator />
-
-      {/* Forecast chart */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Proiezione futura</h2>
+      {/* Proiezione futura */}
+      <section aria-labelledby="proiezione" className="mt-16 print:mt-8">
+        <SectionTitle id="proiezione">Proiezione futura</SectionTitle>
         <ForecastChart
           flow={flow}
           defaultAderente={forecastRow.aderente}
@@ -346,42 +337,53 @@ function ResultsPanel({ results, flow, columns }: { results: Results; flow: Flow
           defaultTfr={forecastRow.tfr}
           defaultRate={results.xirr}
         />
-      </div>
+      </section>
 
-      <Separator />
-
-      {/* Bonus section */}
-      <div>
-        <h2 className="text-lg font-semibold mb-1">Bonus</h2>
-        <p className="text-sm text-muted-foreground mb-4">
+      {/* Bonus */}
+      <section aria-labelledby="bonus" className="mt-16 print:mt-8 print:break-inside-avoid">
+        <SectionTitle id="bonus">Bonus</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Questo tasso di crescita medio annuo esclude il contributo del datore di lavoro dal costo base, perché quel denaro non è mai uscito dal tuo portafoglio:
           nel momento in cui versi la tua quota, l'azienda aggiunge immediatamente la propria — <strong className="text-foreground">soldi gratis</strong> che entrano in automatico.
           Il risultato mostra quanto rende il capitale che hai <em>davvero</em> speso di tasca tua.
         </p>
-        <div className="grid grid-cols-2 gap-3">
-          {bonusStats.map(s => (
-            <Card key={s.label}>
-              <CardHeader className="pb-2">
-                <CardDescription>{s.label}</CardDescription>
-                <CardTitle className="text-2xl">{s.value}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted-foreground">{s.note}</p>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="px-panel mt-5 px-4 py-4 sm:px-6 sm:py-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10">
+          <div>
+            <h3 className="text-lg font-bold">Tasso di crescita senza azienda</h3>
+            <p className={cn('mt-1 text-display leading-tight font-bold', results.xirrNoAzienda < 0 && 'text-destructive')}>
+              {pct(results.xirrNoAzienda, 2)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">per anno — solo tuo costo</p>
+          </div>
+          <ResultRows
+            rows={[
+              {
+                label: <><span className="block text-foreground font-bold">Rendimento sul tuo costo</span>valore attuale − (tuo contributo + TFR)</>,
+                value: <strong className="text-base">{fmtEur.format(totalReturnBonus)} <span className="font-normal">({pct(totalReturnBonus / tuoCosto, 1)})</span></strong>,
+                tone: totalReturnBonus < 0 ? 'loss' : undefined,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Contributo azienda</span>non contato come tuo costo</>,
+                value: <strong className="text-base">{fmtEur.format(results.totalAzienda)}</strong>,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">Tuo contributo</span>versamenti aderente</>,
+                value: <strong className="text-base">{fmtEur.format(results.totalAderente)}</strong>,
+              },
+              {
+                label: <><span className="block text-foreground font-bold">TFR versato</span>trattamento fine rapporto</>,
+                value: <strong className="text-base">{fmtEur.format(results.totalTfr)}</strong>,
+              },
+            ]}
+          />
         </div>
-      </div>
+      </section>
 
-      <Separator />
-
-      {/* Cost analysis section */}
-      <section>
-        <h2 className="text-2xl font-bold mb-4">
-          Analisi costi
-        </h2>
+      {/* Analisi costi */}
+      <section aria-labelledby="costi" className="mt-16 print:mt-8">
+        <SectionTitle id="costi">Analisi costi</SectionTitle>
         <CostAnalysis results={results} flow={flow} />
       </section>
-    </div>
+    </>
   )
 }

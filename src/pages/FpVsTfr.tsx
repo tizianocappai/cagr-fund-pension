@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useMeta } from '@/lib/useMeta'
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -11,11 +10,17 @@ import {
   YAxis,
 } from 'recharts'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ChartTooltip } from '@/components/ui/chart-tooltip'
-import { fmtEurRound, tickY } from '@/lib/formatters'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { SectionTitle } from '@/components/ui/section-title'
+import { Field } from '@/components/ui/field'
+import { ResultRows } from '@/components/ui/result-rows'
+import { PageDialog } from '@/components/PageDialog'
+import { cn } from '@/lib/utils'
+import { fmtEurRound, fmtPct1, niceTicks, tickY } from '@/lib/formatters'
 import { parseEur, parseRate } from '@/lib/parse'
+import { useWide } from '@/lib/useWide'
+import { AZZURRO, BORDO, NEBBIA, AXIS_TICK } from '@/lib/chartPalette'
 
 // ── IRPEF 2026 ────────────────────────────────────────────────────────────────
 
@@ -36,21 +41,21 @@ function calcIrpef(income: number): IrpefResult {
   if (remaining > 50_000) {
     const base = remaining - 50_000
     const t = base * 0.43
-    brackets.unshift({ label: 'Oltre €50.000', base, rate: 0.43, tax: t })
+    brackets.unshift({ label: 'Oltre 50.000 €', base, rate: 0.43, tax: t })
     tax += t
     remaining = 50_000
   }
   if (remaining > 28_000) {
     const base = remaining - 28_000
     const t = base * 0.33
-    brackets.unshift({ label: '€28.001 – €50.000', base, rate: 0.33, tax: t })
+    brackets.unshift({ label: '28.001 – 50.000 €', base, rate: 0.33, tax: t })
     tax += t
     remaining = 28_000
   }
   {
     const base = remaining
     const t = base * 0.23
-    brackets.unshift({ label: 'Fino a €28.000', base, rate: 0.23, tax: t })
+    brackets.unshift({ label: 'Fino a 28.000 €', base, rate: 0.23, tax: t })
     tax += t
   }
 
@@ -83,6 +88,36 @@ function calcFpTax(fpGross: number, years: number): number {
   return fpGross * calcFpTaxRate(years)
 }
 
+// ── Elementi del mondo ────────────────────────────────────────────────────────
+
+
+/** One-line growth chart: azzurro 3px, no legend (the section title names the line). */
+function GrowthChart({ data, dataKey, label }: { data: { anno: number }[]; dataKey: string; label: string }) {
+  const wide = useWide()
+  const last = data[data.length - 1] as Record<string, number>
+  const y = niceTicks(last[dataKey] ?? 0)
+  return (
+    <div role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height={280}>
+        <LineChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke={NEBBIA} vertical={false} />
+          <XAxis
+            dataKey="anno"
+            tickFormatter={v => (v === 0 ? 'Oggi' : `+${v}`)}
+            interval={wide ? 4 : 9}
+            tick={AXIS_TICK}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis domain={[0, y.top]} ticks={y.ticks} tickFormatter={tickY} tick={AXIS_TICK} axisLine={false} tickLine={false} width={64} />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: BORDO }} />
+          <Line type="monotone" dataKey={dataKey} stroke={AZZURRO} strokeWidth={3} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
 // ── TFR simulation ────────────────────────────────────────────────────────────
 
 interface TfrProps {
@@ -108,7 +143,6 @@ const TfrSection = React.memo(function TfrSection({ ral, years, inflazione, setI
   }, [accrual, tfrRate, years])
 
   const finalValue  = data[data.length - 1]['TFR accantonato']
-  const yMax        = Math.ceil(finalValue / 10_000) * 10_000 || 10_000
   const rateDisplay = (tfrRate * 100).toLocaleString('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   const infDisplay  = (infRate  * 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -117,82 +151,45 @@ const TfrSection = React.memo(function TfrSection({ ral, years, inflazione, setI
   const tfrTaxRate = finalValue > 0 ? tfrTax / finalValue : 0
 
   return (
-    <div className="flex flex-col gap-5">
-      <Alert>
-        <AlertDescription>
-        <p>
-          Tasso di rivalutazione TFR applicato:{' '}
-          <strong>1,5% + 75% × {infDisplay}% = {rateDisplay}%</strong> annuo
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Accantonamento annuo lordo:{' '}
-          <strong className="text-foreground">{fmtEurRound.format(Math.round(accrual))}</strong>{' '}
-          (RAL ÷ 13,5)
-        </p>
-        </AlertDescription>
-      </Alert>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="tfr-inf" className="text-xs text-muted-foreground">
-          Inflazione ISTAT FOI (%)
-        </label>
-        <Input
-          id="tfr-inf"
-          value={inflazione}
-          onChange={e => setInflazione(e.target.value)}
-          placeholder="1,1"
-          className="font-mono max-w-xs"
-        />
-        <p className="text-xs text-muted-foreground">Valore FOI ISTAT dicembre 2024: ~1,1%</p>
-      </div>
-
-      <div role="img" aria-label="Grafico: crescita del TFR nel tempo">
-      <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#e5e5e5" strokeDasharray="4 2" />
-          <XAxis
-            dataKey="anno"
-            tickFormatter={v => v === 0 ? 'Oggi' : `+${v}y`}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
+    <>
+      <div className="mt-5 grid gap-5 sm:grid-cols-[minmax(0,19rem)_1fr] sm:items-start">
+        <Field id="tfr-inf" label="Inflazione ISTAT FOI (%)" hint="Valore FOI ISTAT dicembre 2024: ~1,1%">
+          <Input
+            id="tfr-inf"
+            value={inflazione}
+            onChange={e => setInflazione(e.target.value)}
+            inputMode="decimal"
+            placeholder="1,1"
+            aria-describedby="tfr-inf-hint"
           />
-          <YAxis
-            domain={[0, yMax]}
-            tickFormatter={tickY}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
-            width={62}
-          />
-          <Tooltip content={<ChartTooltip />} />
-          <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 11, color: '#737373', paddingTop: 8 }} />
-          <Line type="monotone" dataKey="TFR accantonato" stroke="#f59e0b" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-        </LineChart>
-      </ResponsiveContainer>
+        </Field>
+        <div className="sm:pt-8">
+          <p className="text-sm leading-relaxed">
+            Tasso di rivalutazione TFR applicato:{' '}
+            <strong>1,5% + 75% × {infDisplay}% = {rateDisplay}%</strong> annuo
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">Accantonamento annuo lordo (RAL ÷ 13,5)</p>
+          <p className="text-xl font-bold">{fmtEurRound.format(Math.round(accrual))}</p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-0 border border-border text-sm divide-y divide-border rounded-lg overflow-hidden">
-        <div className="flex justify-between px-4 py-2">
-          <span className="text-muted-foreground">TFR lordo dopo {years} anni</span>
-          <span className="font-mono font-medium">{fmtEurRound.format(finalValue)}</span>
-        </div>
-        <div className="flex justify-between px-4 py-2">
-          <span className="text-muted-foreground">
-            Tassazione separata stimata ({(tfrTaxRate * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%)
-          </span>
-          <span className="font-mono text-error">−{fmtEurRound.format(tfrTax)}</span>
-        </div>
-        <div className="flex justify-between px-4 py-2 bg-muted">
-          <span className="font-semibold">TFR netto stimato</span>
-          <span className="font-mono font-semibold">{fmtEurRound.format(tfrNetto)}</span>
+      <div className="px-panel mt-6 px-2 py-4 sm:px-4">
+        <GrowthChart data={data} dataKey="TFR accantonato" label="Grafico: crescita del TFR nel tempo" />
+        <div className="mt-4 px-2 sm:px-0">
+          <ResultRows
+            rows={[
+              { label: `TFR lordo dopo ${years} anni`, value: fmtEurRound.format(finalValue) },
+              { label: `Tassazione separata stimata (${fmtPct1(tfrTaxRate)})`, value: `−${fmtEurRound.format(tfrTax)}`, tone: 'loss' },
+              { label: 'TFR netto stimato', value: fmtEurRound.format(tfrNetto), tone: 'result' },
+            ]}
+          />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
         La tassazione separata è stimata applicando gli scaglioni IRPEF 2026 alla quota annua (TFR ÷ anni di servizio).
         Il calcolo è indicativo e non tiene conto di detrazioni o addizionali regionali/comunali.
       </p>
-    </div>
+    </>
   )
 })
 
@@ -233,101 +230,68 @@ const FpSection = React.memo(function FpSection({ ral, years, rendimento, setRen
   }, [totalAnnuo, r, years])
 
   const finalValue = data[data.length - 1]['Fondo pensione']
-  const yMax       = Math.ceil(finalValue / 10_000) * 10_000 || 10_000
   const rDisplay   = (r * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
 
   const fpTax      = calcFpTax(finalValue, years)
   const fpNetto    = finalValue - fpTax
   const fpTaxRate  = calcFpTaxRate(years)
+  const pctRal = (v: number) => (v * 100).toLocaleString('it-IT', { maximumFractionDigits: 2 })
 
   return (
-    <div className="flex flex-col gap-5">
-      <Alert>
-        <AlertDescription>
-        <p>Versamento annuo totale: <strong>{fmtEurRound.format(Math.round(totalAnnuo))}</strong></p>
-        <p className="mt-1 text-xs text-muted-foreground flex flex-col gap-0.5">
-          <span>TFR: {fmtEurRound.format(Math.round(tfrAnnuo))} (RAL ÷ 13,5)</span>
-          <span>Aderente: {fmtEurRound.format(Math.round(aderAnnuo))} ({(pctAderente * 100).toLocaleString('it-IT', { maximumFractionDigits: 2 })}% RAL)</span>
-          <span>Azienda: {fmtEurRound.format(Math.round(aziAnnuo))} ({(pctAzienda * 100).toLocaleString('it-IT', { maximumFractionDigits: 2 })}% RAL)</span>
-          {extraAnnuo > 0 && <span>Ulteriore contributo: {fmtEurRound.format(Math.round(extraAnnuo))}</span>}
-        </p>
-        </AlertDescription>
-      </Alert>
-
-      <p className="text-xs text-muted-foreground">
+    <>
+      <div className="mt-5 grid grid-cols-2 items-end gap-x-4 gap-y-5 max-w-xl">
+        <Field id="fp-rendimento" label="Rendimento annuo (%)">
+          <Input id="fp-rendimento" value={rendimento} onChange={e => setRendimento(e.target.value)} inputMode="decimal" placeholder="3" />
+        </Field>
+        <Field id="fp-aderente" label="Quota aderente (% RAL)">
+          <Input id="fp-aderente" value={quotaAderente} onChange={e => setQuotaAderente(e.target.value)} inputMode="decimal" placeholder="1,2" />
+        </Field>
+        <Field id="fp-azienda" label="Quota azienda (% RAL)">
+          <Input id="fp-azienda" value={quotaAzienda} onChange={e => setQuotaAzienda(e.target.value)} inputMode="decimal" placeholder="2" />
+        </Field>
+        <Field id="fp-extra" label="Ulteriore contributo annuale (€)">
+          <Input id="fp-extra" value={ulterioreContributo} onChange={e => setUlterioreContributo(e.target.value)} inputMode="decimal" placeholder="5.300" />
+        </Field>
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
         Non sai quale rendimento usare? Consulta i rendimenti ufficiali per fondo e comparto sul sito{' '}
         <a href="https://www.covip.it/per-gli-operatori/fondi-pensione/costi-e-rendimenti-dei-fondi-pensione/elenco-dei-rendimenti" target="_blank" rel="noopener noreferrer">
           COVIP — Elenco dei rendimenti
         </a>.
       </p>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fp-rendimento" className="text-xs text-muted-foreground">Rendimento annuo (%)</label>
-          <Input id="fp-rendimento" value={rendimento} onChange={e => setRendimento(e.target.value)} placeholder="3" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fp-aderente" className="text-xs text-muted-foreground">Quota aderente (% RAL)</label>
-          <Input id="fp-aderente" value={quotaAderente} onChange={e => setQuotaAderente(e.target.value)} placeholder="1,2" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fp-azienda" className="text-xs text-muted-foreground">Quota azienda (% RAL)</label>
-          <Input id="fp-azienda" value={quotaAzienda} onChange={e => setQuotaAzienda(e.target.value)} placeholder="2" className="font-mono" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fp-extra" className="text-xs text-muted-foreground">Ulteriore contributo annuale (€)</label>
-          <Input id="fp-extra" value={ulterioreContributo} onChange={e => setUlterioreContributo(e.target.value)} placeholder="5.300" className="font-mono" />
-        </div>
+      <div className="mt-5 max-w-xl text-sm">
+        <p className="text-muted-foreground">Versamento annuo totale</p>
+        <p className="text-xl font-bold">{fmtEurRound.format(Math.round(totalAnnuo))}</p>
+        <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
+          <li>TFR: {fmtEurRound.format(Math.round(tfrAnnuo))} (RAL ÷ 13,5)</li>
+          <li>Aderente: {fmtEurRound.format(Math.round(aderAnnuo))} ({pctRal(pctAderente)}% RAL)</li>
+          <li>Azienda: {fmtEurRound.format(Math.round(aziAnnuo))} ({pctRal(pctAzienda)}% RAL)</li>
+          {extraAnnuo > 0 && <li>Ulteriore contributo: {fmtEurRound.format(Math.round(extraAnnuo))}</li>}
+        </ul>
       </div>
 
-      <div role="img" aria-label="Grafico: crescita del fondo pensione nel tempo">
-      <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#e5e5e5" strokeDasharray="4 2" />
-          <XAxis
-            dataKey="anno"
-            tickFormatter={v => v === 0 ? 'Oggi' : `+${v}y`}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
+      <div className="px-panel mt-6 px-2 py-4 sm:px-4">
+        <GrowthChart data={data} dataKey="Fondo pensione" label="Grafico: crescita del fondo pensione nel tempo" />
+        <div className="mt-4 px-2 sm:px-0">
+          <ResultRows
+            rows={[
+              { label: `Capitale lordo dopo ${years} anni (rendimento ${rDisplay}%)`, value: fmtEurRound.format(finalValue) },
+              {
+                label: `Tassazione agevolata (${fmtPct1(fpTaxRate)}${years <= 15 ? ' — max, meno di 15 anni' : years >= 35 ? ' — min, 35+ anni' : ` — 15% − 0,3% × ${years - 15} anni = ${fmtPct1(fpTaxRate)}`})`,
+                value: `−${fmtEurRound.format(fpTax)}`,
+                tone: 'loss',
+              },
+              { label: 'Capitale netto stimato', value: fmtEurRound.format(fpNetto), tone: 'result' },
+            ]}
           />
-          <YAxis
-            domain={[0, yMax]}
-            tickFormatter={tickY}
-            tick={{ fontSize: 11, fill: '#737373' }}
-            axisLine={false}
-            tickLine={false}
-            width={62}
-          />
-          <Tooltip content={<ChartTooltip />} />
-          <Legend iconType="plainline" iconSize={16} wrapperStyle={{ fontSize: 11, color: '#737373', paddingTop: 8 }} />
-          <Line type="monotone" dataKey="Fondo pensione" stroke="#10b981" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-        </LineChart>
-      </ResponsiveContainer>
-      </div>
-
-      <div className="flex flex-col gap-0 border border-border text-sm divide-y divide-border rounded-lg overflow-hidden">
-        <div className="flex justify-between px-4 py-2">
-          <span className="text-muted-foreground">Capitale lordo dopo {years} anni (rendimento {rDisplay}%)</span>
-          <span className="font-mono font-medium">{fmtEurRound.format(finalValue)}</span>
-        </div>
-        <div className="flex justify-between px-4 py-2">
-          <span className="text-muted-foreground">
-            Tassazione agevolata ({(fpTaxRate * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
-            {years <= 15 ? ' — max, meno di 15 anni' : years >= 35 ? ' — min, 35+ anni' : ` — 15% − 0,3% × ${years - 15} anni = ${(fpTaxRate * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`})
-          </span>
-          <span className="font-mono text-error">−{fmtEurRound.format(fpTax)}</span>
-        </div>
-        <div className="flex justify-between px-4 py-2 bg-muted">
-          <span className="font-semibold">Capitale netto stimato</span>
-          <span className="font-mono font-semibold">{fmtEurRound.format(fpNetto)}</span>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground max-w-[65ch]">
         Tassazione agevolata: 15% fino a 15 anni di adesione, poi −0,3% per ogni anno aggiuntivo, minimo 9% oltre i 35 anni.
         Il calcolo è indicativo e si applica alla prestazione in capitale a scadenza.
       </p>
-    </div>
+    </>
   )
 })
 
@@ -349,6 +313,13 @@ function simulateFp(ral: number, years: number, r: number, pctAderente: number, 
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#dati', question: 'Quanto guadagna Gennaro?', hint: 'RAL e IRPEF' },
+  { href: '#tfr', question: 'E se lascio il TFR in azienda?', hint: 'TFR in azienda' },
+  { href: '#fondo', question: 'E se lo verso nel fondo?', hint: 'Fondo pensione' },
+  { href: '#riepilogo', question: 'Chi vince?', hint: 'Riepilogo' },
+]
 
 export default function FpVsTfr() {
   useMeta(
@@ -373,7 +344,7 @@ export default function FpVsTfr() {
     const aderAnnuo = ral * parseRate(quotaAderente)
     const aziAnnuo  = ral * parseRate(quotaAzienda)
     const residuo = Math.max(0, Math.round(5300 - aderAnnuo - aziAnnuo))
-    setUlterioreContributo(residuo.toLocaleString('it-IT'))
+    setUlterioreContributo(residuo.toLocaleString('it-IT', { useGrouping: 'always' }))
   }, [ral, quotaAderente, quotaAzienda])
 
   const tfrFinal = simulateTfr(ral, years, parseRate(inflazione))
@@ -388,98 +359,99 @@ export default function FpVsTfr() {
 
   const diff    = fpNettoFinal - tfrNettoFinal
   const diffPct = tfrNettoFinal > 0 ? (diff / tfrNettoFinal) * 100 : null
+  const diffTone = diff >= 0 ? 'text-primary' : 'text-destructive'
+
+  const riepilogo = [
+    { nome: 'TFR in azienda', versato: tfrVersato, lordo: tfrFinal, netto: tfrNettoFinal },
+    { nome: 'Fondo pensione', versato: fpVersato, lordo: fpFinal, netto: fpNettoFinal },
+  ]
+  const cell = 'sm:px-3 sm:py-2.5 sm:text-right max-sm:flex max-sm:justify-between max-sm:gap-4 max-sm:py-0.5 max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]'
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">FP vs TFR</h1>
-        <p className="mt-2 text-muted-foreground">
-          Confronta cosa succede al tuo TFR se rimane in azienda oppure viene versato nel fondo pensione.
+      <PageDialog
+        title="Tengo il TFR in azienda o lo verso nel fondo?"
+        lead="Confronta cosa succede al tuo TFR se rimane in azienda oppure viene versato nel fondo pensione."
+        aside={
+          <>
+            <h2 className="font-pixel text-2xl">Cosa vuoi vedere?</h2>
+            <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+          </>
+        }
+      >
+        <div className="mt-5 flex flex-col gap-3 text-lg leading-snug">
+          <p>
+            In questa pagina simuleremo due scenari. Nel primo, <strong>Gennaro decide di non avere a
+            che fare con lo sbattimento di aprire un fondo pensione</strong> e decide di tenere tutto
+            in azienda — il suo TFR viene accantonato e rivalutato ogni anno secondo la formula di
+            legge.
+          </p>
+          <p>
+            Nel secondo scenario invece <strong>Gennaro decide di aderire al fondo pensione</strong>,
+            aggiungendo anche una quota volontaria: il TFR, la quota aderente e la quota azienda
+            vengono investiti insieme e crescono al rendimento annuo del fondo.
+          </p>
+        </div>
+      </PageDialog>
+
+      {/* Dati di Gennaro */}
+      <section aria-labelledby="dati" className="mt-16">
+        <SectionTitle id="dati">I dati di Gennaro</SectionTitle>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-10 lg:items-start">
+        <div>
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 max-w-md">
+          <Field id="ral" label="RAL di Gennaro (€)">
+            <Input id="ral" value={ralInput} onChange={e => setRalInput(e.target.value)} inputMode="decimal" placeholder="30.000" aria-describedby="ral-hint" />
+          </Field>
+          <Field id="orizzonte" label="Anni alla pensione">
+            <Input id="orizzonte" type="number" min={1} max={50} value={anniInput} onChange={e => setAnniInput(e.target.value)} />
+          </Field>
+        </div>
+        <p id="ral-hint" className="mt-1 text-sm text-muted-foreground">
+          Usa il formato italiano per la RAL: punto come separatore migliaia.
         </p>
-      </header>
-
-      <Alert className="mb-8">
-        <AlertDescription className="text-sm leading-relaxed">
-          In questa pagina simuleremo due scenari. Nel primo, <strong>Gennaro decide di non avere a
-          che fare con lo sbattimento di aprire un fondo pensione</strong> e decide di tenere tutto
-          in azienda — il suo TFR viene accantonato e rivalutato ogni anno secondo la formula di
-          legge. Nel secondo scenario invece <strong>Gennaro decide di aderire al fondo pensione</strong>,
-          aggiungendo anche una quota volontaria: il TFR, la quota aderente e la quota azienda
-          vengono investiti insieme e crescono al rendimento annuo del fondo.
-        </AlertDescription>
-      </Alert>
-
-      <Separator className="mb-8" />
-
-      <div className="grid grid-cols-2 gap-4 mb-2 max-w-sm">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="ral" className="text-xs tracking-widest uppercase text-muted-foreground">
-            RAL di Gennaro (€)
-          </label>
-          <Input id="ral" value={ralInput} onChange={e => setRalInput(e.target.value)} placeholder="30.000" className="font-mono" />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="orizzonte" className="text-xs tracking-widest uppercase text-muted-foreground">
-            Anni alla pensione
-          </label>
-          <Input id="orizzonte" type="number" min={1} max={50} value={anniInput} onChange={e => setAnniInput(e.target.value)} className="font-mono" />
-        </div>
-      </div>
-      <p className="text-xs text-muted-foreground mb-4">
-        Usa il formato italiano per la RAL: punto come separatore migliaia.
-      </p>
 
-      {ral > 0 && (
-        <Alert className="mb-8">
-          <AlertDescription>
-          <p className="font-semibold mb-2">IRPEF 2026 sulla tua RAL</p>
-          <div className="flex flex-col gap-1 text-xs">
-            {irpef.brackets.map(b => b.base > 0 && (
-              <div key={b.label} className="flex justify-between">
-                <span className="text-muted-foreground">{b.label} × {(b.rate * 100).toFixed(0)}%</span>
-                <span className="font-mono">{fmtEurRound.format(b.tax)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between border-t border-border pt-1 mt-1 font-semibold">
-              <span>Totale IRPEF</span>
-              <span className="font-mono text-error">{fmtEurRound.format(irpef.tax)}</span>
+        {ral > 0 && (
+          <div className="px-panel mt-6 lg:mt-5 px-4 py-4 sm:px-6 sm:py-5 max-w-xl lg:max-w-none">
+            <h3 className="text-lg font-bold">IRPEF 2026 sulla tua RAL</h3>
+            <div className="mt-2">
+              <ResultRows
+                rows={[
+                  ...irpef.brackets
+                    .filter(b => b.base > 0)
+                    .map(b => ({ label: `${b.label} × ${(b.rate * 100).toFixed(0)}%`, value: fmtEurRound.format(b.tax) })),
+                  { label: <strong className="text-foreground">Totale IRPEF</strong>, value: <strong>{fmtEurRound.format(irpef.tax)}</strong> },
+                  { label: 'Aliquota effettiva', value: `${fmtPct1(irpef.effectiveRate)}` },
+                  { label: 'Aliquota marginale', value: `${(irpef.marginalRate * 100).toFixed(0)}%` },
+                  { label: 'RAL netta stimata', value: fmtEurRound.format(ral - irpef.tax), tone: 'result' },
+                ]}
+              />
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Aliquota effettiva</span>
-              <span className="font-mono">{(irpef.effectiveRate * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Aliquota marginale</span>
-              <span className="font-mono">{(irpef.marginalRate * 100).toFixed(0)}%</span>
-            </div>
-            <div className="flex justify-between font-semibold">
-              <span>RAL netta stimata</span>
-              <span className="font-mono">{fmtEurRound.format(ral - irpef.tax)}</span>
-            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Stima indicativa — non include detrazioni, addizionali regionali/comunali o altri contributi.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">Stima indicativa — non include detrazioni, addizionali regionali/comunali o altri contributi.</p>
-          </AlertDescription>
-        </Alert>
-      )}
+        )}
+        </div>
+      </section>
 
-      <Separator className="mb-8" />
-
-      <div>
-        <h2 className="text-lg font-semibold mb-1">TFR in azienda</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      {/* TFR */}
+      <section aria-labelledby="tfr" className="mt-16">
+        <SectionTitle id="tfr">TFR in azienda</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Simulazione della crescita del TFR se resta depositato in azienda. La rivalutazione
           annua è fissata per legge a{' '}
           <strong className="text-foreground">1,5% + 75% dell'inflazione ISTAT FOI</strong>.
         </p>
         <TfrSection ral={ral} years={years} inflazione={inflazione} setInflazione={setInflazione} />
-      </div>
+      </section>
 
-      <Separator className="my-8" />
-
-      <div>
-        <h2 className="text-lg font-semibold mb-1">Fondo pensione</h2>
-        <p className="text-sm text-muted-foreground mb-5">
+      {/* Fondo pensione */}
+      <section aria-labelledby="fondo" className="mt-16">
+        <SectionTitle id="fondo">Fondo pensione</SectionTitle>
+        <p className="mt-3 text-muted-foreground max-w-[65ch]">
           Simulazione della crescita del capitale versato nel fondo pensione, applicando
           il rendimento annuo atteso all'intera somma (TFR + quota aderente + quota azienda).
         </p>
@@ -495,55 +467,51 @@ export default function FpVsTfr() {
           ulterioreContributo={ulterioreContributo}
           setUlterioreContributo={setUlterioreContributo}
         />
-      </div>
+      </section>
 
-      <Separator className="my-8" />
+      {/* Riepilogo */}
+      <section aria-labelledby="riepilogo" className="mt-16">
+        <SectionTitle id="riepilogo">Riepilogo</SectionTitle>
 
-      <div>
-        <h2 className="text-lg font-semibold mb-4">Riepilogo</h2>
-        <div className="border border-border rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted">
-                <th className="px-3 py-2 text-left font-medium text-muted-foreground">Scenario</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Versato totale</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Capitale lordo</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Capitale netto</th>
-                <th className="px-3 py-2 text-right font-medium text-muted-foreground">Rendita maturata</th>
+        <div className="px-panel mt-5 px-4 py-4 sm:px-6 sm:py-5">
+          <h3 className="text-lg font-bold">Vantaggio fondo pensione (netto)</h3>
+          <p className={cn('mt-1 text-display leading-tight font-bold', diffTone)} aria-live="polite">
+            {diff >= 0 ? '+' : ''}{fmtEurRound.format(diff)}
+          </p>
+          {diffPct !== null && (
+            <p className="text-muted-foreground">
+              <strong className={diffTone}>
+                {diff >= 0 ? '+' : ''}{fmtPct1(diffPct / 100)}
+              </strong>{' '}
+              rispetto al TFR netto in azienda
+            </p>
+          )}
+
+          {/* One table; below 640px each row stacks into label/value pairs. */}
+          <table className="mt-5 w-full text-sm border-collapse max-sm:block">
+            <thead className="max-sm:sr-only">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-left font-bold">Scenario</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Versato totale</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Capitale lordo</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Capitale netto</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">Rendita maturata</th>
               </tr>
             </thead>
-            <tbody>
-              <tr className="bg-card">
-                <td className="px-3 py-2 font-medium">TFR in azienda</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(tfrVersato)}</td>
-                <td className="px-3 py-2 text-right font-mono text-muted-foreground">{fmtEurRound.format(tfrFinal)}</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(tfrNettoFinal)}</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(tfrNettoFinal - tfrVersato)}</td>
-              </tr>
-              <tr className="bg-muted">
-                <td className="px-3 py-2 font-medium">Fondo pensione</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(fpVersato)}</td>
-                <td className="px-3 py-2 text-right font-mono text-muted-foreground">{fmtEurRound.format(fpFinal)}</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(fpNettoFinal)}</td>
-                <td className="px-3 py-2 text-right font-mono">{fmtEurRound.format(fpNettoFinal - fpVersato)}</td>
-              </tr>
+            <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-5">
+              {riepilogo.map(r => (
+                <tr key={r.nome} className="sm:border-t sm:border-border max-sm:block">
+                  <th scope="row" className="sm:px-3 sm:py-2.5 text-left font-bold max-sm:block max-sm:pb-1 max-sm:text-base">{r.nome}</th>
+                  <td data-label="Versato totale" className={cell}>{fmtEurRound.format(r.versato)}</td>
+                  <td data-label="Capitale lordo" className={cn(cell, 'text-muted-foreground')}>{fmtEurRound.format(r.lordo)}</td>
+                  <td data-label="Capitale netto" className={cn(cell, 'font-bold')}>{fmtEurRound.format(r.netto)}</td>
+                  <td data-label="Rendita maturata" className={cn(cell, r.netto - r.versato < 0 && 'text-destructive')}>{fmtEurRound.format(r.netto - r.versato)}</td>
+                </tr>
+              ))}
             </tbody>
-            <tfoot>
-              <tr className="border-t border-border bg-muted">
-                <td className="px-3 py-2 font-semibold" colSpan={3}>Vantaggio fondo pensione (netto)</td>
-                <td className="px-3 py-2 text-right font-mono font-semibold" style={{ color: diff >= 0 ? '#00703c' : '#d4351c' }}>
-                  {diff >= 0 ? '+' : ''}{fmtEurRound.format(diff)}
-                </td>
-                <td className="px-3 py-2 text-right font-mono font-semibold" style={{ color: diff >= 0 ? '#00703c' : '#d4351c' }}>
-                  {diffPct !== null
-                    ? `${diff >= 0 ? '+' : ''}${diffPct.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
-                    : 'N/A'}
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
-      </div>
+      </section>
 
     </div>
   )

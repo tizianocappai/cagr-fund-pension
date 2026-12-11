@@ -5,20 +5,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-[hsl(221.2_83.2%_53.3%)] text-white shadow hover:bg-[hsl(221.2_83.2%_48%)]",
+          "px-key font-pixel hover:brightness-95 active:translate-y-px",
         destructive:
-          "bg-[hsl(0_84.2%_60.2%)] text-white shadow-sm hover:bg-[hsl(0_84.2%_55%)]",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border-2 border-[hsl(0_0%_89.8%)] bg-white shadow-sm hover:bg-[hsl(0_0%_96.1%)] hover:text-foreground",
+          "border-2 border-input bg-card hover:bg-muted hover:text-foreground",
         secondary:
-          "bg-[hsl(0_0%_3.9%)] text-white shadow-sm hover:bg-[hsl(0_0%_15%)]",
-        ghost: "hover:bg-[hsl(0_0%_96.1%)] hover:text-foreground",
-        link: "text-[hsl(221.2_83.2%_53.3%)] underline-offset-4 hover:underline",
+          "bg-window text-window-foreground hover:bg-window/85",
+        ghost: "hover:bg-muted hover:text-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",

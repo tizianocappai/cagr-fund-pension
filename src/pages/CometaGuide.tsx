@@ -1,56 +1,55 @@
-import { Separator } from '@/components/ui/separator'
+import { Link } from 'react-router'
 import { useMeta } from '@/lib/useMeta'
+import { DialogMenu, type DialogMenuItem } from '@/components/ui/dialog-menu'
+import { PageDialog } from '@/components/PageDialog'
+
+/** Portal screenshot in a light pixel panel; the panel is the frame, the image keeps its own pixels. */
+function Shot({ src, alt, width, height }: { src: string; alt: string; width: number; height: number }) {
+  return (
+    <span className="px-panel mt-4 block p-1">
+      <img src={src} alt={alt} width={width} height={height} loading="lazy" className="block h-auto w-full" />
+    </span>
+  )
+}
 
 const steps = [
   {
-    number: '01',
     title: 'Accedi a Fondo Cometa',
     description: 'Vai sul portale di Fondo Cometa e autenticati con le tue credenziali personali.',
   },
   {
-    number: '02',
     title: 'Apri l\'elenco completo delle operazioni',
     description: (
       <>
         Dalla <strong>home page</strong> del portale, scorri fino in fondo alla pagina e clicca sul
         pulsante <strong>"Clicca qui per l'elenco completo"</strong>. Verrai reindirizzato alla
         pagina con tutte le operazioni del tuo fondo.
-        <img
-          src="/cometa-guide-step-2.png"
-          alt="Screenshot del portale Cometa — pulsante Clicca qui per l'elenco completo"
-          className="mt-4 rounded-lg border border-border w-full max-w-lg"
-        />
       </>
     ),
+    shot: { src: '/cometa-guide-step-2.png', alt: "Screenshot del portale Cometa — pulsante Clicca qui per l'elenco completo", width: 2750, height: 816 },
   },
   {
-    number: '03',
     title: 'Esporta il dettaglio delle operazioni',
     description: (
       <>
         Nella pagina delle operazioni, clicca su <strong>"Esporta il dettaglio delle operazioni"</strong>{' '}
-        contrassegnato dall'icona verde. Il file <code className="text-xs bg-[--color-muted] px-1.5 py-0.5 rounded font-mono">.xls</code> verrà
+        contrassegnato dall'icona verde. Il file <strong>.xls</strong> verrà
         scaricato automaticamente sul tuo dispositivo.
-        <img
-          src="/cometa-guide-step-3.png"
-          alt="Screenshot del portale Cometa — pulsante Esporta il dettaglio delle operazioni"
-          className="mt-4 rounded-lg border border-border w-full max-w-lg"
-        />
       </>
     ),
+    shot: { src: '/cometa-guide-step-3.png', alt: 'Screenshot del portale Cometa — pulsante Esporta il dettaglio delle operazioni', width: 2760, height: 992 },
   },
   {
-    number: '04',
     title: 'Carica il file su questo sito',
     description: (
       <>
-        Torna sulla pagina <strong>Cometa</strong> di questo sito e trascina il file scaricato
+        Torna sulla pagina <Link to="/rendimento-fondo">Rendimento</Link> di questo sito, scegli{' '}
+        <strong>Fondo Cometa</strong> e trascina il file scaricato
         nell'area di upload, oppure clicca per sfogliare e selezionarlo manualmente.
       </>
     ),
   },
   {
-    number: '05',
     title: 'Inserisci il valore attuale della posizione',
     description: (
       <>
@@ -58,14 +57,15 @@ const steps = [
         <strong>valore attuale della tua posizione individuale</strong> riepilogato in cima alla
         pagina. Inserisci questo importo nel campo apposito sul sito, poi clicca{' '}
         <strong>Calcola Rendimento</strong>.
-        <img
-          src="/cometa-guide-step-5.png"
-          alt="Screenshot del portale Cometa — valore attuale della posizione individuale"
-          className="mt-4 rounded-lg border border-border w-full max-w-lg"
-        />
       </>
     ),
+    shot: { src: '/cometa-guide-step-5.png', alt: 'Screenshot del portale Cometa — valore attuale della posizione individuale', width: 2178, height: 1016 },
   },
+]
+
+const SEZIONI: DialogMenuItem[] = [
+  { href: '#passi', question: 'Come esporto il file?', hint: '5 passi' },
+  { href: '/rendimento-fondo', question: 'Ho il file: e adesso?', hint: 'Calcola il rendimento' },
 ]
 
 export default function CometaGuide() {
@@ -74,52 +74,42 @@ export default function CometaGuide() {
     'Guida passo passo per scaricare il file di rendiconto dal portale di Fondo Cometa e calcolarne il rendimento reale con il metodo XIRR su Gennaro.',
   )
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 pb-16 md:pt-14">
 
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold">Guida all'utilizzo</h1>
-        <p className="mt-2 text-muted-foreground">
+      <PageDialog
+        title="Come scarico il file da Cometa?"
+        lead="Guida all'utilizzo"
+        aside={
+          <>
+            <h2 className="font-pixel text-2xl">Cosa vuoi fare?</h2>
+            <DialogMenu items={SEZIONI} stacked className="mt-3 pr-0" />
+          </>
+        }
+      >
+        <p className="mt-5 text-lg leading-snug">
           Segui questi 5 passi per calcolare il tasso di crescita medio annuo del tuo fondo pensione Cometa.
         </p>
-      </header>
+      </PageDialog>
 
-        <Separator className="mb-10" />
+      <ol id="passi" aria-label="Passi della guida" className="mt-16 flex flex-col gap-14 max-w-3xl scroll-mt-6">
+        {steps.map((step, i) => (
+          <li key={step.title} className="grid items-baseline grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
+            <span aria-hidden="true" className="font-pixel text-2xl leading-[1.25]">{i + 1}</span>
+            <div>
+              <h2 className="text-xl font-bold leading-[1.25]">{step.title}</h2>
+              <p className="mt-2 leading-relaxed max-w-[65ch]">{step.description}</p>
+            </div>
+            {/* Full width under 640px so the portal's small print stays legible. */}
+            {step.shot && <div className="col-span-2 sm:col-span-1 sm:col-start-2"><Shot {...step.shot} /></div>}
+          </li>
+        ))}
+      </ol>
 
-        <ol className="flex flex-col gap-0">
-          {steps.map((step, i) => (
-            <li key={step.number} className="flex gap-6">
-              {/* Left column: number + connector line */}
-              <div className="flex flex-col items-center">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-foreground text-background text-xs font-bold">
-                  {step.number}
-                </div>
-                {i < steps.length - 1 && (
-                  <div className="w-px flex-1 bg-border my-1" />
-                )}
-              </div>
-
-              {/* Right column: content */}
-              <div className={i < steps.length - 1 ? 'pb-10' : 'pb-0'}>
-                <div className="mb-1">
-                  <h2 className="font-semibold">{step.title}</h2>
-                </div>
-                <div className="text-sm text-muted-foreground leading-relaxed">
-                  {step.description}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <Separator className="mt-10 mb-8" />
-
-        <div className="rounded-md border border-border bg-muted px-5 py-4">
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            <strong className="text-foreground">Privacy:</strong> il file che carichi
-            non viene mai inviato a nessun server. Tutto il calcolo avviene interamente nel tuo
-            browser — i tuoi dati rimangono sul tuo dispositivo.
-          </p>
-        </div>
+      <p className="mt-16 max-w-[65ch] text-sm text-muted-foreground leading-relaxed">
+        <strong className="text-foreground">Privacy:</strong> il file che carichi
+        non viene mai inviato a nessun server. Tutto il calcolo avviene interamente nel tuo
+        browser — i tuoi dati rimangono sul tuo dispositivo.
+      </p>
 
     </div>
   )
